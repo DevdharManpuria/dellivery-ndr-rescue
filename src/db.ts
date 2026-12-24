@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
 
@@ -7,8 +8,15 @@ export interface Db {
   exec(sql: string): Promise<unknown>; // several statements at once, all or nothing
 }
 
+// Supabase's public certificate. Safe to commit: it is not a secret.
+const SUPABASE_CA = new URL("../certs/supabase-ca.crt", import.meta.url);
+
 export function connect(url: string): Db {
-  const pool = new pg.Pool({ connectionString: url, max: 5 });
+  // Encrypt the connection and check the server's certificate, so nobody can pose as our database.
+  // A local Postgres has no such certificate, so this only applies to Supabase.
+  const isSupabase = new URL(url).hostname.endsWith(".supabase.com");
+  const ssl = isSupabase ? { ca: readFileSync(SUPABASE_CA, "utf8") } : undefined;
+  const pool = new pg.Pool({ connectionString: url, ssl, max: 5 });
   // Without this, a dropped idle connection would crash the whole app.
   pool.on("error", (error) => console.error("Idle database connection lost:", error.message));
   return {

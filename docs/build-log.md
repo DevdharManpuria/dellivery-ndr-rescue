@@ -47,3 +47,13 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Timeline:** rows are only added, never changed, so we can always show what happened and when.
 - **Tests:** PGlite, a real Postgres engine in memory. No setup and no shared test database.
 - **Look at:** `migrations/001_core.sql`, `src/db.ts`, `src/timeline.ts`
+
+## 6. Real database on Supabase
+
+- **What:** the app connects to Supabase and creates its tables on the first start.
+- **Encrypted and verified:** we check Supabase's certificate. Encryption alone hides the data, but does not prove who is on the other end.
+- **Session pooler:** a middleman that shares a few database connections. It also works over IPv4.
+- **Data API is off:** the tables have no public web address. Only our server can reach them.
+- **RLS is on:** a second lock on every table, in case that API is ever switched on by mistake. Our app connects as the owner, so it is not blocked.
+- **Node pinned to 24:** the host runs the same version we test on.
+- **Look at:** `connect` in `src/db.ts`, `certs/supabase-ca.crt`
