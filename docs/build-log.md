@@ -57,3 +57,13 @@ One entry per step: what, why, what can go wrong, where to look.
 - **RLS is on:** a second lock on every table, in case that API is ever switched on by mistake. Our app connects as the owner, so it is not blocked.
 - **Node pinned to 24:** the host runs the same version we test on.
 - **Look at:** `connect` in `src/db.ts`, `certs/supabase-ca.crt`
+
+## 7. First live deployment
+
+- **What:** the app runs on Render's free plan. Every push to `main` deploys by itself.
+- **Why this early:** deployment problems show up now, with a small app, not on the last night.
+- **Secrets:** set as environment variables on Render, never in the code.
+- **`/healthz` shows the commit:** so we know which version is live.
+- **Can go wrong:** free services sleep after 15 quiet minutes, and waking takes about a minute.
+- **Fix:** a free uptime monitor calls `/healthz` every 5 minutes. It also tells us if the site goes down.
+- **Look at:** `src/server.ts`, `/healthz` in `src/app.ts`

@@ -13,5 +13,5 @@ test("GET /healthz says the service is alive", async (t) => {
   const res = await fetch(`http://localhost:${port}/healthz`);
 
   assert.equal(res.status, 200);
-  assert.deepEqual(await res.json(), { status: "ok" });
+  assert.deepEqual(await res.json(), { status: "ok", version: "local" });
 });
