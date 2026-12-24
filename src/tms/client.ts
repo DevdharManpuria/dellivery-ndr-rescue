@@ -1,0 +1,134 @@
+import { setTimeout as sleep } from "node:timers/promises";
+import { type Priority, RateLimiter } from "./limiter.ts";
+
+export interface Ndr {
+  ndr_id: string;
+  awb: string;
+  brand: string;
+  reason_code: string;
+  courier_remark: string;
+  attempt_no: number;
+  attempted_at: string;
+  payment_mode: string;
+  cod_amount: number;
+  customer: { name: string; phone: string; preferred_language: string | null };
+  address: { line1: string; city: string; pincode: string; landmark?: string | null };
+  items: { sku: string; name: string; qty: number }[];
+}
+
+export interface Shipment {
+  awb: string;
+  status: string;
+  payment_mode: string;
+  address: Ndr["address"];
+  next_attempt: { date: string; slot: string } | null;
+  opted_out: boolean;
+  timeline: { at: string; event: string; detail: string }[];
+}
+
+// The TMS understood us and said no, for example "SUNDAY". Retrying would not help.
+export class TmsRejected extends Error {
+  status: number;
+  code: string;
+  constructor(status: number, code: string, message: string) {
+    super(`TMS rejected the call: ${code} (${status}) ${message}`);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+// We never got a usable answer. For a write, this means "maybe saved, maybe not".
+export class TmsUnavailable extends Error {}
+
+const MAX_ATTEMPTS = 5;
+
+interface Options {
+  baseUrl: string;
+  apiKey: string;
+  limiter?: RateLimiter;
+  backoffMs?: number;
+  timeoutMs?: number;
+}
+
+export class TmsClient {
+  #baseUrl: string;
+  #apiKey: string;
+  #limiter: RateLimiter;
+  #backoffMs: number;
+  #timeoutMs: number;
+
+  constructor({ baseUrl, apiKey, limiter = new RateLimiter(), backoffMs = 300, timeoutMs = 8_000 }: Options) {
+    this.#baseUrl = baseUrl;
+    this.#apiKey = apiKey;
+    this.#limiter = limiter;
+    this.#backoffMs = backoffMs;
+    this.#timeoutMs = timeoutMs;
+  }
+
+  // Goes through every page of open NDRs, one page at a time.
+  async *openNdrPages(priority: Priority = "background"): AsyncGenerator<Ndr[]> {
+    let page: number | null = 1;
+    while (page !== null) {
+      const result: { data: Ndr[]; next_page: number | null } = await this.#get(
+        `/v1/ndr?status=open&page=${page}&per_page=50`,
+        priority,
+      );
+      yield result.data;
+      page = result.next_page;
+    }
+  }
+
+  async findNdr(awb: string, priority: Priority = "customer"): Promise<Ndr | undefined> {
+    const result = await this.#get<{ data: Ndr[] }>(`/v1/ndr?awb=${encodeURIComponent(awb)}`, priority);
+    return result.data[0];
+  }
+
+  getShipment(awb: string, priority: Priority = "customer"): Promise<Shipment> {
+    return this.#get(`/v1/shipments/${encodeURIComponent(awb)}`, priority);
+  }
+
+  async isServiceable(pincode: string): Promise<boolean> {
+    if (!/^[1-9]\d{5}$/.test(pincode)) return false; // not a pincode, so save the call
+    const result = await this.#get<{ serviceable: boolean }>(`/v1/pincodes/${pincode}`, "customer");
+    return result.serviceable;
+  }
+
+  #get<T>(path: string, priority: Priority): Promise<T> {
+    return this.#call<T>("GET", path, priority);
+  }
+
+  async #call<T>(method: string, path: string, priority: Priority): Promise<T> {
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      await this.#limiter.wait(priority);
+      const answer = await this.#send(method, path);
+
+      if (answer?.status === 429) {
+        // The limiter holds back every call for this long, not just this one.
+        this.#limiter.pause((Number(answer.headers.get("retry-after")) || 5) * 1000);
+        continue;
+      }
+      if (answer && answer.status < 500) {
+        if (answer.ok) return answer.body as T;
+        const { code = "UNKNOWN", message = "" } = (answer.body as { error?: { code?: string; message?: string } }).error ?? {};
+        throw new TmsRejected(answer.status, code, message);
+      }
+      // Wait longer each time, with some randomness so failed calls do not all return together.
+      if (attempt < MAX_ATTEMPTS) await sleep(this.#backoffMs * 2 ** (attempt - 1) * (0.5 + Math.random() / 2));
+    }
+    throw new TmsUnavailable(`No usable answer after ${MAX_ATTEMPTS} attempts: ${method} ${path}`);
+  }
+
+  // One attempt. Gives undefined when there was no complete answer: timeout, dropped line or broken JSON.
+  async #send(method: string, path: string) {
+    try {
+      const res = await fetch(this.#baseUrl + path, {
+        method,
+        headers: { authorization: `Bearer ${this.#apiKey}` },
+        signal: AbortSignal.timeout(this.#timeoutMs),
+      });
+      return { status: res.status, ok: res.ok, headers: res.headers, body: (await res.json()) as unknown };
+    } catch {
+      return undefined;
+    }
+  }
+}

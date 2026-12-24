@@ -67,3 +67,16 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Can go wrong:** free services sleep after 15 quiet minutes, and waking takes about a minute.
 - **Fix:** a free uptime monitor calls `/healthz` every 5 minutes. It also tells us if the site goes down.
 - **Look at:** `src/server.ts`, `/healthz` in `src/app.ts`
+
+## 8. TMS client: rate limit, retries, pages
+
+- **What:** one class that makes every call to the TMS. Nothing else in the app talks to it directly.
+- **Rate limiter:** a queue in front of the TMS that lets through 30 calls a minute.
+- **Customers first:** background polling may use only 20 of the 30, so 10 are always left for customers.
+- **Retry with backoff:** after a 500, timeout, dropped line or broken answer, try again, waiting longer each time. Five attempts at most.
+- **Jitter:** the wait is slightly random, so failed calls do not all come back at the same moment.
+- **429 (too many requests):** pause every call for as long as the TMS asks.
+- **4xx (the TMS says no):** never retried, because the answer would be the same.
+- **Two kinds of error:** `TmsRejected` means "no". `TmsUnavailable` means "we do not know", which matters for writes.
+- **Tested on:** a fake TMS that fails on command, and the real sandbox (35 calls, 2 random 500s, no 429).
+- **Look at:** `src/tms/limiter.ts`, `src/tms/client.ts`, `test/fake-tms.ts`
