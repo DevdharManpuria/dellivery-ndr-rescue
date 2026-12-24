@@ -19,3 +19,13 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Can go wrong:** the host picks the port, so a hard-coded port fails once deployed.
 - **Fix:** read `PORT` from the environment, with 3000 for local runs.
 - **Look at:** `src/app.ts`, `src/server.ts`, `test/health.test.ts`
+
+## 3. Sandbox findings
+
+- **What:** called every TMS endpoint and wrote down how it really behaves.
+- **Why:** the official docs are one page and leave out the risky parts.
+- **Idempotency key:** a label on a write. Same label again = the TMS does not repeat the write.
+- **Biggest surprise:** the key ignores which shipment it is for. Reuse it on another shipment and you get 200 OK, but nothing is saved.
+- **Second surprise:** fixing an address or switching to prepaid does not book a delivery. A re-attempt must be booked as well.
+- **Third surprise:** opt-out covers one shipment, not the customer. We need our own list by phone.
+- **Look at:** `docs/tms-api-notes.md`
