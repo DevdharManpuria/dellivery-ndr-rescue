@@ -147,3 +147,14 @@ One entry per step: what, why, what can go wrong, where to look.
 - **No AI available:** the message counts as unclear and the agent asks a simpler question.
 - **Never sent to AI:** clear messages, and any reply to "what is your address?".
 - **Look at:** `src/agent/ai.ts`, `src/agent/understand.ts`
+
+## 15. Delivery rules
+
+- **What:** plain code decides which days and slots can be booked.
+- **Rules:** today to 3 days ahead, no Sundays, and no slot that has already started.
+- **Slot hours are our assumption:** morning from 9, afternoon from 12, evening from 4. The client has not confirmed them.
+- **Stricter than the TMS:** it accepts "this morning" at 2 PM. We do not.
+- **Always offers something:** a refused day comes with the nearest day that works. "Parso" on a Friday is a Sunday, so we offer Monday.
+- **Time zone:** the server runs on UTC, and India is 5:30 ahead. Without the shift, "kal" would be wrong every night between midnight and 5:30 AM.
+- **Pincodes:** each one is looked up once and remembered, which saves TMS calls.
+- **Look at:** `src/agent/delivery.ts`, `test/delivery.test.ts`

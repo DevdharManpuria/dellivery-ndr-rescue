@@ -61,6 +61,7 @@ export class TmsClient {
   #limiter: RateLimiter;
   #backoffMs: number;
   #timeoutMs: number;
+  #served = new Map<string, boolean>(); // pincodes we already asked about
 
   constructor({ baseUrl, apiKey, limiter = new RateLimiter(), backoffMs = 300, timeoutMs = 5_000 }: Options) {
     this.#baseUrl = baseUrl;
@@ -94,8 +95,12 @@ export class TmsClient {
 
   async isServiceable(pincode: string): Promise<boolean> {
     if (!/^[1-9]\d{5}$/.test(pincode)) return false; // not a pincode, so save the call
-    const result = await this.#get<{ serviceable: boolean }>(`/v1/pincodes/${pincode}`, "customer");
-    return result.serviceable;
+    let served = this.#served.get(pincode);
+    if (served === undefined) {
+      served = (await this.#get<{ serviceable: boolean }>(`/v1/pincodes/${pincode}`, "customer")).serviceable;
+      this.#served.set(pincode, served);
+    }
+    return served;
   }
 
   // Asks the TMS to call this address for every new NDR.

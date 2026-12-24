@@ -61,4 +61,6 @@ test("checks pincodes, without a call when the format is wrong", async (t) => {
   assert.equal(tms.calls.length, 0);
   assert.equal(await client.isServiceable("411021"), true);
   assert.equal(await client.isServiceable("999999"), false);
+  await client.isServiceable("411021");
+  assert.equal(tms.calls.length, 2); // the second time we remember the answer
 });
