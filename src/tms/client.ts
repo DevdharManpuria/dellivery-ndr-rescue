@@ -42,6 +42,11 @@ export class TmsUnavailable extends Error {}
 
 const MAX_ATTEMPTS = 5;
 
+interface WriteCall {
+  body: object;
+  idempotencyKey: string;
+}
+
 interface Options {
   baseUrl: string;
   apiKey: string;
@@ -57,7 +62,7 @@ export class TmsClient {
   #backoffMs: number;
   #timeoutMs: number;
 
-  constructor({ baseUrl, apiKey, limiter = new RateLimiter(), backoffMs = 300, timeoutMs = 8_000 }: Options) {
+  constructor({ baseUrl, apiKey, limiter = new RateLimiter(), backoffMs = 300, timeoutMs = 5_000 }: Options) {
     this.#baseUrl = baseUrl;
     this.#apiKey = apiKey;
     this.#limiter = limiter;
@@ -93,14 +98,22 @@ export class TmsClient {
     return result.serviceable;
   }
 
+  // Every write needs a key. A retry after a lost answer repeats the key, so the TMS does not write twice.
+  async write(awb: string, action: string, body: object, idempotencyKey: string): Promise<void> {
+    const path = `/v1/shipments/${encodeURIComponent(awb)}/${action}`;
+    const result = await this.#call<{ awb: string }>("POST", path, "customer", { body, idempotencyKey });
+    // The TMS answers a reused key with the first shipment's result and saves nothing. Never trust that.
+    if (result.awb !== awb) throw new Error(`Idempotency key ${idempotencyKey} was already used for ${result.awb}`);
+  }
+
   #get<T>(path: string, priority: Priority): Promise<T> {
     return this.#call<T>("GET", path, priority);
   }
 
-  async #call<T>(method: string, path: string, priority: Priority): Promise<T> {
+  async #call<T>(method: string, path: string, priority: Priority, write?: WriteCall): Promise<T> {
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       await this.#limiter.wait(priority);
-      const answer = await this.#send(method, path);
+      const answer = await this.#send(method, path, write);
 
       if (answer?.status === 429) {
         // The limiter holds back every call for this long, not just this one.
@@ -119,11 +132,15 @@ export class TmsClient {
   }
 
   // One attempt. Gives undefined when there was no complete answer: timeout, dropped line or broken JSON.
-  async #send(method: string, path: string) {
+  async #send(method: string, path: string, write?: WriteCall) {
     try {
       const res = await fetch(this.#baseUrl + path, {
         method,
-        headers: { authorization: `Bearer ${this.#apiKey}` },
+        headers: {
+          authorization: `Bearer ${this.#apiKey}`,
+          ...(write && { "content-type": "application/json", "idempotency-key": write.idempotencyKey }),
+        },
+        body: write && JSON.stringify(write.body),
         signal: AbortSignal.timeout(this.#timeoutMs),
       });
       return { status: res.status, ok: res.ok, headers: res.headers, body: (await res.json()) as unknown };

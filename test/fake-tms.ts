@@ -2,7 +2,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { Ndr } from "../src/tms/client.ts";
 
-export type Failure = "500" | "429" | "drop" | "broken-json" | "slow";
+export type Failure = "500" | "429" | "drop" | "broken-json" | "slow" | "lost";
 
 export function makeNdr(n: number, changes: Partial<Ndr> = {}): Ndr {
   return {
@@ -21,10 +21,12 @@ export class FakeTms {
   ndrs: Ndr[] = [];
   failures: Failure[] = []; // one is used up by each call, in order
   calls: string[] = [];
+  saved: { awb: string; action: string; body: Record<string, string> }[] = []; // writes that took effect
+  #answers = new Map<string, unknown>(); // first answer per idempotency key, like the real TMS
   #server: Server | undefined;
 
   async start(): Promise<string> {
-    this.#server = createServer((req, res) => {
+    this.#server = createServer(async (req, res) => {
       const url = new URL(req.url ?? "/", "http://tms");
       this.calls.push(`${req.method} ${url.pathname}${url.search}`);
       const reply = (status: number, body: unknown, headers = {}) =>
@@ -44,6 +46,19 @@ export class FakeTms {
         const perPage = Number(url.searchParams.get("per_page"));
         const data = this.ndrs.slice((page - 1) * perPage, page * perPage);
         return reply(200, { data, next_page: page * perPage < this.ndrs.length ? page + 1 : null });
+      }
+      const [, awb, action] = url.pathname.match(/^\/v1\/shipments\/(\w+)\/([\w-]+)$/) ?? [];
+      if (req.method === "POST" && awb && action) {
+        const body = JSON.parse((await req.toArray()).join(""));
+        const key = req.headers["idempotency-key"] as string;
+        if (body.date === "2026-12-27") return reply(422, { error: { code: "SUNDAY", message: "No deliveries on Sunday" } });
+        if (!this.#answers.has(key)) {
+          this.saved.push({ awb, action, body });
+          this.#answers.set(key, { awb });
+        }
+        // Saved, but the answer never arrives. This is the failure that causes double bookings.
+        if (failure === "lost") return req.socket.destroy();
+        return reply(200, this.#answers.get(key));
       }
       const pincode = url.pathname.match(/^\/v1\/pincodes\/(\d+)$/)?.[1];
       if (pincode) return reply(200, { pincode, valid: true, serviceable: pincode !== "999999" });

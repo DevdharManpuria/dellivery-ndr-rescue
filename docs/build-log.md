@@ -80,3 +80,17 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Two kinds of error:** `TmsRejected` means "no". `TmsUnavailable` means "we do not know", which matters for writes.
 - **Tested on:** a fake TMS that fails on command, and the real sandbox (35 calls, 2 random 500s, no 429).
 - **Look at:** `src/tms/limiter.ts`, `src/tms/client.ts`, `test/fake-tms.ts`
+
+## 9. Safe write-backs
+
+- **What:** every change to the TMS goes through one function, `writeBack`, which never books twice.
+- **Save first, send second:** the decision is a row in `tms_writes` before we call the TMS. A crash cannot lose it. (This pattern is called an *outbox*.)
+- **Key = shipment : action : decision number**, for example `AWB1:reattempt:1`.
+- **Retry:** same row, same key. The TMS sees the key again and does not book again.
+- **Customer changes their mind:** new row, next number, new key.
+- **TMS down for long:** the write stays `pending`, and a background job tries again every 30 seconds.
+- **Old choices never win:** a newer decision marks a waiting older one as `replaced`, so it is never sent late.
+- **Lock:** writes for one shipment run one at a time, so a double tap on "yes" books once.
+- **Timeline and row are saved together:** the event appears exactly once, and only after the TMS said yes.
+- **Tested on the real sandbox:** we threw away the first two answers. The write was sent 3 times and booked once.
+- **Look at:** `src/tms/write-back.ts`, `migrations/002_tms_writes.sql`, `test/write-back.test.ts`
