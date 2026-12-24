@@ -45,7 +45,7 @@ The official docs are one short page. These are results from calling the sandbox
 
 - It applies to **one shipment**. Another order with the same phone number is not opted out.
   **Rule:** keep our own opt-out list by phone, so STOP covers the customer.
-- Test NDRs from `POST /v1/sandbox/ndr` all came back with the **same phone number**.
+- Both test NDRs we made with `POST /v1/sandbox/ndr` had the **same phone number**.
   **Rule:** the phone list applies to our own outreach only. In the test hooks, use the shipment's own
   `opted_out` flag, or one STOP test would silence every test after it.
 - After opt-out, a re-attempt is refused with 409 `OPTED_OUT`.

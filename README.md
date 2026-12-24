@@ -14,7 +14,8 @@ Needs Node 24 or newer.
 
 ```bash
 npm install
-npm run dev        # http://localhost:3000/healthz
+cp .env.example .env   # then fill in the values
+npm run dev            # http://localhost:3000/healthz
 npm test
 npm run typecheck
 ```

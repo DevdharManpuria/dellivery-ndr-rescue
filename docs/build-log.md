@@ -37,3 +37,13 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Rescued vs delivered:** we can count booked re-attempts, but not final deliveries. The sandbox does not show those.
 - **Scope rule:** no voice, no real WhatsApp account, no payments. The core flow comes first.
 - **Look at:** `docs/discovery.md`
+
+## 5. Database and shipment timeline
+
+- **What:** five tables, a migration runner, and a timeline for each shipment.
+- **Tables:** `ndrs` (failed deliveries), `conversations`, `messages`, `events` (the timeline), `opt_outs` (STOP list by phone).
+- **Migration:** a numbered SQL file that changes the database. Each file runs once, at startup.
+- **The database blocks duplicates, not just our code:** `ndr_id` is the primary key, and each NDR can have only one conversation. Even if polling and the webhook deliver the same event together, the customer is contacted once.
+- **Timeline:** rows are only added, never changed, so we can always show what happened and when.
+- **Tests:** PGlite, a real Postgres engine in memory. No setup and no shared test database.
+- **Look at:** `migrations/001_core.sql`, `src/db.ts`, `src/timeline.ts`
