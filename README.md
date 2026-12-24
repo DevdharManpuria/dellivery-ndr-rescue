@@ -7,3 +7,14 @@ language, fixes the problem (new slot, corrected address, switch to prepaid), an
 back to Dellivery's transport system (TMS). The ops desk can watch every conversation and take over.
 
 **Status:** in progress. See [docs/build-log.md](docs/build-log.md) for what is built so far.
+
+## Run it locally
+
+Needs Node 24 or newer.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000/healthz
+npm test
+npm run typecheck
+```
