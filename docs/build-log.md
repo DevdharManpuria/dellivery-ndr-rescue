@@ -106,3 +106,16 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Answer first, work later:** we reply 202 at once, so the TMS is not kept waiting.
 - **New NDRs are on the last page:** a full read takes about 2 minutes, which is why the webhook matters for speed.
 - **Look at:** `src/ndr-feed.ts`, `src/server.ts`, `test/ndr-feed.test.ts`
+
+## 11. Hiding personal data
+
+- **What:** `maskPii` replaces names, phone numbers, emails and addresses with labels such as `[PHONE]`.
+- **Why:** legal does not allow customer data in AI logs, and free AI plans may use what we send them.
+- **Example:** "Address galat hai. Flat 302, Shanti Apartments, 226010" becomes "Address galat hai. [ADDRESS]". The AI still sees what the customer wants.
+- **PII:** personally identifiable information, anything that points to a real person.
+- **How addresses are found:** a pincode, a word like "near" or "ke paas", or an address word with a number. Works in English, Hindi, Hinglish and Tamil.
+- **When in doubt, hide it:** hiding too much is safe, because our own rules read the original message first.
+- **Logs too:** errors are printed through `logError`, which masks them.
+- **Checked on:** all 300 sample conversations and all 2,000 customers, with no leaks.
+- **Known gap:** an address with no pincode, number or address word ("Shanti Niwas, Boring Canal") is not recognised. So once the agent has asked for an address, the reply must never go to the AI at all.
+- **Look at:** `src/pii.ts`, `test/pii.test.ts`

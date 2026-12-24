@@ -1,6 +1,7 @@
 import express from "express";
 import type { Db } from "./db.ts";
 import { receiveNdr } from "./ndr-feed.ts";
+import { logError } from "./pii.ts";
 import type { TmsClient } from "./tms/client.ts";
 
 interface Parts {
@@ -23,7 +24,7 @@ export function createApp({ db, tms, webhookPath }: Parts) {
   // Answer at once and do the work after. If the work fails, polling picks the NDR up later.
   app.post(webhookPath, (req, res) => {
     res.sendStatus(202);
-    receiveNdr(db, tms, req.body).catch((error: Error) => console.error("Webhook failed:", error.message));
+    receiveNdr(db, tms, req.body).catch((error) => logError("Webhook failed", error));
   });
 
   return app;

@@ -2,6 +2,7 @@ import { createApp } from "./app.ts";
 import { every } from "./background.ts";
 import { connect, migrate } from "./db.ts";
 import { pollNdrs, webhookPath } from "./ndr-feed.ts";
+import { logError } from "./pii.ts";
 import { TmsClient } from "./tms/client.ts";
 import { resumePendingWrites } from "./tms/write-back.ts";
 
@@ -33,7 +34,7 @@ createApp({ db, tms, webhookPath: webhookPath(apiKey) }).listen(port, (error) =>
   if (publicUrl) {
     tms.registerWebhook(publicUrl + webhookPath(apiKey)).then(
       () => console.log("Webhook registered"),
-      (error: Error) => console.error("Webhook not registered, polling only:", error.message),
+      (error) => logError("Webhook not registered, polling only", error),
     );
   }
 });

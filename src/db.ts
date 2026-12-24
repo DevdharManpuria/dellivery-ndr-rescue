@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import pg from "pg";
+import { logError } from "./pii.ts";
 
 // The small part of a database the app uses. The tests plug in an in-memory Postgres instead.
 export interface Db {
@@ -18,7 +19,7 @@ export function connect(url: string): Db {
   const ssl = isSupabase ? { ca: readFileSync(SUPABASE_CA, "utf8") } : undefined;
   const pool = new pg.Pool({ connectionString: url, ssl, max: 5 });
   // Without this, a dropped idle connection would crash the whole app.
-  pool.on("error", (error) => console.error("Idle database connection lost:", error.message));
+  pool.on("error", (error) => logError("Idle database connection lost", error));
   return {
     query: async <Row>(sql: string, params?: unknown[]) => {
       const result = await pool.query(sql, params);
