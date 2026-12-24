@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { maskPii, toAsciiDigits } from "../src/pii.ts";
+import { maskPii } from "../src/pii.ts";
+import { toAsciiDigits } from "../src/text.ts";
 
 const customer = { name: "Kavya Sharma", addressLine: "108, Civil Lines" };
 
