@@ -94,3 +94,15 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Timeline and row are saved together:** the event appears exactly once, and only after the TMS said yes.
 - **Tested on the real sandbox:** we threw away the first two answers. The write was sent 3 times and booked once.
 - **Look at:** `src/tms/write-back.ts`, `migrations/002_tms_writes.sql`, `test/write-back.test.ts`
+
+## 10. Collecting NDRs: polling and webhook
+
+- **What:** new failed deliveries reach our database by themselves, in two ways.
+- **Webhook (fast):** the TMS calls our address as soon as an NDR is created.
+- **Polling (safe):** every 5 minutes we read the whole feed, to catch events the webhook dropped.
+- **No duplicates:** both save through the same function. `ndr_id` is unique, so the second copy is ignored.
+- **We do not trust the webhook's content:** we take only the shipment number and read the rest from the TMS. A made-up NDR is ignored.
+- **Secret address:** the webhook URL contains a code made from the API key, so it cannot be guessed.
+- **Answer first, work later:** we reply 202 at once, so the TMS is not kept waiting.
+- **New NDRs are on the last page:** a full read takes about 2 minutes, which is why the webhook matters for speed.
+- **Look at:** `src/ndr-feed.ts`, `src/server.ts`, `test/ndr-feed.test.ts`

@@ -44,7 +44,7 @@ const MAX_ATTEMPTS = 5;
 
 interface WriteCall {
   body: object;
-  idempotencyKey: string;
+  idempotencyKey?: string;
 }
 
 interface Options {
@@ -98,6 +98,11 @@ export class TmsClient {
     return result.serviceable;
   }
 
+  // Asks the TMS to call this address for every new NDR.
+  async registerWebhook(url: string): Promise<void> {
+    await this.#call("POST", "/v1/webhooks", "background", { body: { url } });
+  }
+
   // Every write needs a key. A retry after a lost answer repeats the key, so the TMS does not write twice.
   async write(awb: string, action: string, body: object, idempotencyKey: string): Promise<void> {
     const path = `/v1/shipments/${encodeURIComponent(awb)}/${action}`;
@@ -138,7 +143,8 @@ export class TmsClient {
         method,
         headers: {
           authorization: `Bearer ${this.#apiKey}`,
-          ...(write && { "content-type": "application/json", "idempotency-key": write.idempotencyKey }),
+          ...(write && { "content-type": "application/json" }),
+          ...(write?.idempotencyKey && { "idempotency-key": write.idempotencyKey }),
         },
         body: write && JSON.stringify(write.body),
         signal: AbortSignal.timeout(this.#timeoutMs),

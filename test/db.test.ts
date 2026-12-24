@@ -10,15 +10,9 @@ test("migrations run once and are skipped on the next start", async () => {
   assert.deepEqual(await migrate(db), []);
 });
 
-test("the same NDR cannot be stored twice", async () => {
-  const db = await testDb();
-  await addNdr(db, "NDR1", "AWB1");
-  await assert.rejects(addNdr(db, "NDR1", "AWB1"), /duplicate key/);
-});
-
 test("an NDR gets only one conversation", async () => {
   const db = await testDb();
-  await addNdr(db, "NDR1", "AWB1");
+  await addNdr(db, 1);
   const start = () => db.query("insert into conversations (ndr_id, language, state) values ('NDR1', 'en', 'new')");
   await start();
   await assert.rejects(start(), /duplicate key/);
