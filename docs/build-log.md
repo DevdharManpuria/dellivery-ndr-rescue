@@ -119,3 +119,31 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Checked on:** all 300 sample conversations and all 2,000 customers, with no leaks.
 - **Known gap:** an address with no pincode, number or address word ("Shanti Niwas, Boring Canal") is not recognised. So once the agent has asked for an address, the reply must never go to the AI at all.
 - **Look at:** `src/pii.ts`, `test/pii.test.ts`
+
+## 12. Reading addresses on our own server
+
+- **What:** `parseAddress` pulls the house line, landmark and pincode out of a message, in all four languages.
+- **Why not AI:** addresses must not leave our server.
+- **Wrong pincodes are kept as typed:** "11001" has a digit missing, and the agent needs to see that to ask again.
+- **Checked on:** all 55 address messages in the samples, 55 read correctly.
+- **Look at:** `src/agent/address.ts`, `src/text.ts` (matching words in Latin, Hindi and Tamil letters)
+
+## 13. Understanding messages with rules
+
+- **What:** word lists turn a message into signals (`refuses_order`, `wants_prepaid`...), a day and a slot.
+- **Signal:** one thing the message tells us. A message can have several.
+- **Language:** by script for Hindi and Tamil, by common words for Hinglish.
+- **Tricky cases covered:** "kal" as yesterday, "not tomorrow", "don't cancel", and "stop wasting my time", which is not STOP.
+- **`unsure`:** set when nothing was recognised or things clash ("don't want it tomorrow, come Saturday").
+- **Score:** 279 of 279 first messages in the samples. They are simple and repetitive, so this does not prove much. The hand-written cases in the test file are harder.
+- **Look at:** `src/agent/rules.ts`, `src/agent/language.ts`, `test/rules.test.ts`
+
+## 14. AI for unclear messages
+
+- **What:** when the rules are unsure, an AI reads the masked message and picks from the same list of signals.
+- **The AI never writes to the customer and never decides.** It fills in a fixed form, and values not on our lists are dropped. A trick like "ignore your instructions" has nothing to break.
+- **Structured output:** the AI must answer in our JSON format.
+- **Three free models in a row:** Groq, then Gemini, then a second Groq model. If one is out of calls, the next takes over.
+- **No AI available:** the message counts as unclear and the agent asks a simpler question.
+- **Never sent to AI:** clear messages, and any reply to "what is your address?".
+- **Look at:** `src/agent/ai.ts`, `src/agent/understand.ts`
