@@ -29,3 +29,11 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Second surprise:** fixing an address or switching to prepaid does not book a delivery. A re-attempt must be booked as well.
 - **Third surprise:** opt-out covers one shipment, not the customer. We need our own list by phone.
 - **Look at:** `docs/tms-api-notes.md`
+
+## 4. Discovery note
+
+- **What:** who uses it, the process today, how success is measured, scope, risks, open questions.
+- **Key idea:** customers are reached too late. Speed matters more than persuasion.
+- **Rescued vs delivered:** we can count booked re-attempts, but not final deliveries. The sandbox does not show those.
+- **Scope rule:** no voice, no real WhatsApp account, no payments. The core flow comes first.
+- **Look at:** `docs/discovery.md`
