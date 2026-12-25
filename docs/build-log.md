@@ -179,3 +179,14 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Never says "booked" too early:** if the TMS is down, it says "we have noted this".
 - **Found by reading chats, not by tests:** "kal shaam bhej dena" was being saved as part of the address.
 - **Look at:** `src/agent/flow.ts`, `test/flow.test.ts`
+
+## 18. Saving conversations
+
+- **What:** connects everything: database, message reading, the flow and the TMS.
+- **One customer message:** save it, read it, decide, write to the TMS if they said yes, save the reply.
+- **In order:** a lock per conversation, so two quick messages are handled one after the other.
+- **Never contacted twice:** one conversation per failed delivery, enforced by the database.
+- **A person can take over:** the agent then stays quiet, but messages are still saved.
+- **If something breaks:** the customer still gets an answer, and the ops desk is told.
+- **AI use is counted** in `ai_calls`, for the cost per rescue later.
+- **Look at:** `src/agent/conversation.ts`, `migrations/003_ai_calls.sql`, `test/conversation.test.ts`
