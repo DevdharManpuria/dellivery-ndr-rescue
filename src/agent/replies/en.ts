@@ -51,8 +51,10 @@ export const en = {
   notServed: (pincode: string) => `We do not deliver to pincode ${pincode}. Please check it once.`,
   alreadyPrepaid: "Your order is already set to online payment.",
   orderDetails: (brand: string, items: string, amount: string) => `We are Dellivery, the delivery company for ${brand}. Your order: ${items}, ${amount}.`,
+  noDiscount: "We cannot give discounts or refunds. We can bring the order again, or send it back.",
   onlyDelivery: "We can only help with this delivery.",
 
+  closed: "We are sorry for the trouble. We will leave it here. If you want help with this order, reply HELP and our team will contact you.",
   optedOut: "Okay, we will not message you again.",
   handover: "Our team will look at this and message you here.",
 };

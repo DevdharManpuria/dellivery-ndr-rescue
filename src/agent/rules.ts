@@ -48,6 +48,8 @@ const STOP_MESSAGES = words(
   "(?:செய்தி|மெசேஜ்)(?:கள்)? (?:அனுப்பாதீர்கள்|அனுப்ப வேண்டாம்|வேண்டாம்)",
 );
 
+const HELP_ALONE = /^(?:please )?(?:help|madad|मदद|உதவி)(?: (?:me|please|karo|chahiye|चाहिए|வேண்டும்))?$/iu; // we tell angry customers to write HELP
+
 const PATTERNS: Partial<Record<Signal, RegExp>> = {
   abuse: words(
     `useless|idiots?|stupid|fools?|go to hell|worst|pathetic|shut up|bastards?|fuck(?:ing|ers?)?|shit|bullshit|wasting my time
@@ -162,6 +164,8 @@ export function readWithRules(message: string): Understanding {
     if (has(plain, pattern)) found.add(signal);
   }
   if (STOP_ALONE.test(plain) || has(plain, STOP_MESSAGES)) found.add("stop");
+  if (/\d\s?(?:%|percent)|\d (?:rupees |rs )?(?:off|kam)(?!\w)/i.test(text)) found.add("asks_discount"); // "10% dedo"
+  if (HELP_ALONE.test(plain)) found.add("asks_human");
   if (found.has("stop")) found.delete("refuses_order"); // "don't send messages" is not about the parcel
   // "nahi chahiye" contains "chahiye", and "don't cancel" contains "cancel": the longer phrase decides.
   if (found.has("wants_order") && found.has("refuses_order")) {

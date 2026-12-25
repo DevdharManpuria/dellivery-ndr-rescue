@@ -23,7 +23,7 @@ export interface Form {
   sendBack?: true;
 }
 
-export type Outcome = "rescheduled" | "returned" | "handed_over" | "opted_out";
+export type Outcome = "rescheduled" | "returned" | "handed_over" | "opted_out" | "closed";
 
 // Everything we remember between two messages.
 export interface Memory {
@@ -55,6 +55,7 @@ interface Chat {
 }
 
 const MAX_STUCK = 3;
+const REQUESTS: Signal[] = ["yes", "no", "wants_order", "refuses_order", "wrong_address", "address_is_right", "wants_prepaid"];
 
 export function openConversation(order: Order, language: Language, now: Date): Turn {
   const say = replies[language];
@@ -82,6 +83,9 @@ export async function takeTurn(
   if (memory.outcome === "opted_out") return { memory }; // never message them again, whatever they write
   if (said("stop")) return optOut(chat, tools);
   if (said("asks_human")) return handOver(chat);
+  // "Useless service! Come tomorrow evening" is still a request, so only pure anger ends the chat.
+  const isRequest = reading.day || reading.slot || reading.address || said(...REQUESTS);
+  if (said("abuse") && !isRequest) return closePolitely(chat);
 
   // "Pay online?" - "Yes" already is the confirmation, so we do not ask twice.
   if (memory.asked === "pay_online" && said("yes") && !reading.unsure) {
@@ -95,6 +99,10 @@ export async function takeTurn(
 
   if (isSame() && !problem && confirms(memory, message, reading)) return carryOut(chat, tools);
   if (isSame() && said("no")) turnDown(chat);
+  if (said("asks_discount")) {
+    chat.notes.push(chat.say.noDiscount);
+    if (isSame() && ["when", "pay_online"].includes(memory.asked)) memory.asked = "want"; // bring it, or send it back?
+  }
 
   if (said("asks_order_details")) chat.notes.push(chat.say.orderDetails(order.brand, order.items, rupees(order.amount)));
   if (said("off_topic") && isSame()) chat.notes.push(chat.say.onlyDelivery);
@@ -195,7 +203,7 @@ const hasHouseNumber = (address: AddressParts) => /\d/.test(address.line1 ?? "")
 
 function confirms({ asked, form }: Memory, message: string, reading: Understanding): boolean {
   const said = (signal: Signal) => reading.signals.includes(signal);
-  if (asked !== "confirm" || reading.unsure || said("no")) return false;
+  if (asked !== "confirm" || reading.unsure || said("no") || said("asks_discount")) return false; // "yes, if you give 10% off"
   if (said("yes") || (form.address && said("address_is_right"))) return true;
   // Saying the same thing again is also a yes: "I said cancel it!"
   if (form.sendBack) return said("refuses_order");
@@ -315,6 +323,14 @@ async function carryOut(chat: Chat, tools: Tools): Promise<Turn> {
     notes.push(question.text);
   }
   return { memory, reply: notes.join(" ") };
+}
+
+// No arguing and nothing written to the TMS. If they are still angry after this, we stay silent.
+function closePolitely({ memory, say }: Chat): Turn {
+  if (memory.outcome === "closed") return { memory };
+  // A delivery that is already booked stays booked.
+  const outcome = memory.saved.time || memory.saved.sentBack ? memory.outcome : "closed";
+  return { memory: { ...memory, form: {}, asked: "nothing", outcome }, reply: say.closed };
 }
 
 // Legal rule: one last message, then silence. It holds even if the TMS is down or says no.

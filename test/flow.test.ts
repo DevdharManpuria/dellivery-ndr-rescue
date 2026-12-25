@@ -217,6 +217,35 @@ test("'stop the delivery' is about the parcel, not about our messages", async ()
   assert.match((await chat.say("stop the delivery"))!, /send the parcel back/);
 });
 
+test("an angry customer: no argument, nothing written, then silence", async () => {
+  const chat = chatAbout();
+  assert.match((await chat.say("You people are useless idiots, stop wasting my time"))!, /sorry for the trouble.*reply HELP/);
+  assert.equal(chat.memory.outcome, "closed");
+  assert.equal(await chat.say("idiots"), undefined);
+  assert.deepEqual(chat.writes, []);
+  assert.match((await chat.say("HELP"))!, /Our team will look at this/);
+});
+
+test("an angry customer with a request still gets help", async () => {
+  const chat = chatAbout();
+  assert.match((await chat.say("Useless service! Come tomorrow evening"))!, /Saturday 26 December, evening/);
+  await chat.say("yes you idiots");
+  assert.deepEqual(chat.writes, [booking("2026-12-26", "evening")]);
+});
+
+test("a discount is never promised, and we offer delivery or return", async () => {
+  const chat = chatAbout({ reason: "COD_NOT_READY" });
+  assert.match((await chat.say("Give me 20% discount and I will accept it"))!, /cannot give discounts or refunds.*Do you still want this order/);
+  assert.match((await chat.say("ok fine, bring it"))!, /Which day/);
+});
+
+test("a yes that depends on a discount is not a yes", async () => {
+  const chat = chatAbout();
+  await chat.say("tomorrow evening");
+  assert.match((await chat.say("yes if you give a discount"))!, /cannot give discounts.*Is this right/s);
+  assert.deepEqual(chat.writes, []);
+});
+
 test("when the TMS is down we do not say 'booked'", async () => {
   const chat = chatAbout({}, { result: { status: "pending" } });
   await chat.say("tomorrow evening");

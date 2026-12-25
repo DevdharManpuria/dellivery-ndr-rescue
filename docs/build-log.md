@@ -199,3 +199,14 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Order matters:** the TMS refuses a re-attempt after an opt-out, so a booking confirmed before the STOP is sent first.
 - **Reads the meaning:** "stop the delivery" is about the parcel, "stop messaging me" is about us.
 - **Look at:** `optOut` in `src/agent/flow.ts`, `rememberOptOut` in `src/agent/conversation.ts`
+
+## 20. Angry customers and discounts
+
+- **Angry, nothing else:** we say sorry once, write nothing to the TMS, and stay silent after that. HELP brings a person.
+- **Angry with a request:** "Useless service! Come tomorrow evening" still gets its delivery.
+- **"Stop wasting my time"** is anger. It does not opt the customer out.
+- **Discount or refund:** always no, then "do you still want this order?".
+- **"Yes, if you give 10% off"** does not count as a yes.
+- **Proof:** a test reads every sentence in all 4 languages. Only the one that says no may mention a discount.
+- **Checked:** all 300 sample chats end as expected, on 3 different days. The samples are simple, so real customers will be harder.
+- **Look at:** `closePolitely` in `src/agent/flow.ts`, `test/replies.test.ts`

@@ -128,9 +128,8 @@ async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, 
      insert into messages (conversation_id, sender, text) select $1, 'agent', $7 where $7::text is not null`,
     [row.id, language, asked, JSON.stringify(data), outcome ?? null, isDone, reply ?? null],
   );
-  if (outcome === "handed_over" && before.outcome !== "handed_over") {
-    await addEvent(db, row.awb, { type: "HANDED_TO_OPS", actor: "agent" });
-  }
+  const event = { handed_over: "HANDED_TO_OPS", closed: "CLOSED_POLITELY" }[outcome as string];
+  if (event && outcome !== before.outcome) await addEvent(db, row.awb, { type: event, actor: "agent" });
 }
 
 // The TMS records an opt-out for one shipment. We keep the phone number, to skip their other orders too.

@@ -6,7 +6,8 @@ export type Language = "en" | "hi" | "hinglish" | "ta";
 const HINGLISH = words(
   `hai|hain|haan|nahi|nahin|nhi|kal|parso|parson|aaj|subah|shaam|sham|dopahar|raat|chahiye|chaiye|karo|kardo|kar|karna
   |bhej|bhejo|bhejna|mat|mera|meri|mere|mujhe|main ghar|aap|tum|kya|kyun|kaun|kaunsa|kab|kitna|kitne|ghar|galat|sahi
-  |theek|thik|wapas|abhi|baad|baje|hoon|hun|raha|rahi|tha|thi|bhai|bhaiya|ji|mein|ko|ke|ki|ka|se|yaar|batao|do na|lunga|lungi`,
+  |theek|thik|wapas|abhi|baad|baje|hoon|hun|raha|rahi|tha|thi|bhai|bhaiya|ji|mein|ko|ke|ki|ka|se|yaar|batao|do na|lunga|lungi
+  |agar|toh|milega|milegi|karunga|karungi|karenge|doge|dedo|dena|kuch|koi|hoga|hogi|jao|aao|aana|aaunga|wala|wali|bolo`,
 );
 const ROMAN_TAMIL = words("naalai|naalaikku|nalaiku|kaalai|maalai|venum|vendum|vendam|vendaam|illai|aama|enna|epdi|anuppu|anuppunga");
 const ENGLISH = words(

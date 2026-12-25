@@ -100,3 +100,13 @@ for (const [message, language] of [
 ] as const) {
   test(`language of: ${message}`, () => assert.equal(readWithRules(message).language, language));
 }
+
+test("a percentage is a request for a discount", () => {
+  assert.deepEqual(readWithRules("10% dedo").signals, ["asks_discount"]);
+  assert.deepEqual(readWithRules("50 rs kam karo").signals, ["asks_discount"]);
+});
+
+test("everyday Hinglish words are not taken for English", () => {
+  assert.equal(readWithRules("agar refund milega toh online pay karunga").language, "hinglish");
+  assert.equal(readWithRules("free delivery doge?").language, "hinglish");
+});

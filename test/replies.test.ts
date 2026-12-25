@@ -26,6 +26,15 @@ for (const language of Object.keys(replies) as Language[]) {
   });
 }
 
+test("only the sentence that says no mentions discounts, refunds or anything free", () => {
+  const promise = /discount|refund|cash ?back|\bfree\b|छूट|रिफंड|रिफ़ंड|मुफ़्त|मुफ्त|தள்ளுபடி|இலவச/i;
+  for (const language of Object.keys(replies) as Language[]) {
+    const { noDiscount, ...others } = replies[language];
+    assert.match(noDiscount, promise);
+    for (const sentence of sentences(others)) assert.doesNotMatch(sentence, promise);
+  }
+});
+
 test("days, money and lists are written the Indian way", () => {
   assert.equal(dayName("2026-12-26", "en"), "Saturday 26 December");
   assert.equal(dayName("2026-12-26", "hi"), "शनिवार 26 दिसंबर");

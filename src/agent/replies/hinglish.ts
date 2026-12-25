@@ -47,8 +47,10 @@ export const hinglish: Replies = {
   notServed: (pincode) => `Pincode ${pincode} par hum delivery nahi karte. Please ek baar check kijiye.`,
   alreadyPrepaid: "Aapka order pehle se online payment par hai.",
   orderDetails: (brand, items, amount) => `Hum Dellivery hain, ${brand} ke liye delivery karte hain. Aapka order: ${items}, ${amount}.`,
+  noDiscount: "Hum discount ya refund nahi de sakte. Hum order dobara la sakte hain, ya wapas bhej sakte hain.",
   onlyDelivery: "Hum sirf is delivery mein madad kar sakte hain.",
 
+  closed: "Pareshani ke liye maaf kijiye. Hum aapko aur pareshan nahi karenge. Is order mein madad chahiye to HELP likhiye, hamari team aapse baat karegi.",
   optedOut: "Theek hai, hum aapko dobara message nahi karenge.",
   handover: "Hamari team isse dekhegi aur aapko yahin message karegi.",
 };
