@@ -3,6 +3,7 @@ import { contactNewCustomers, handSilentToOps, sendReminders } from "./agent/fol
 import { createApp } from "./app.ts";
 import { every } from "./background.ts";
 import { connect, migrate } from "./db.ts";
+import { Sessions } from "./desk/session.ts";
 import { pollNdrs, webhookPath } from "./ndr-feed.ts";
 import { logError } from "./pii.ts";
 import { TmsAccounts } from "./tms/accounts.ts";
@@ -25,6 +26,7 @@ const accounts = new TmsAccounts(db, apiKey, (key) => new TmsClient({ baseUrl, a
 const tms = accounts.own;
 const ai = createAiReader({ groq: process.env.GROQ_API_KEY, gemini: process.env.GEMINI_API_KEY });
 const services = { db, accounts, ai };
+const sessions = new Sessions(apiKey, process.env.DESK_PASSWORD);
 const hasEvalHooks = process.env.EVAL_HOOKS === "true";
 
 every(30_000, "Resuming TMS writes", () => resumePendingWrites(db, accounts));
@@ -40,7 +42,7 @@ every(60_000, "Reminders", async () => {
 // The host tells us which port to use; 3000 is for local runs.
 const port = Number(process.env.PORT ?? 3000);
 
-createApp({ services, webhookPath: webhookPath(apiKey), hasEvalHooks }).listen(port, (error) => {
+createApp({ services, sessions, webhookPath: webhookPath(apiKey), hasEvalHooks }).listen(port, (error) => {
   if (error) throw error;
   console.log(`Listening on port ${port}`);
 

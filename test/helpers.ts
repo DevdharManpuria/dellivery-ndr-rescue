@@ -6,6 +6,7 @@ import type { AiReader } from "../src/agent/ai.ts";
 import { type Services, startConversation } from "../src/agent/conversation.ts";
 import { createApp } from "../src/app.ts";
 import { type Db, migrate } from "../src/db.ts";
+import { Sessions } from "../src/desk/session.ts";
 import { saveNdrs, webhookPath } from "../src/ndr-feed.ts";
 import { TmsAccounts } from "../src/tms/accounts.ts";
 import { TmsClient } from "../src/tms/client.ts";
@@ -56,7 +57,7 @@ export async function addConversation(services: Services, n: number, changes = {
 export async function startApp(t: TestContext) {
   const { tms, db, services } = await startServices(t);
   const path = webhookPath("test");
-  const server = createApp({ services, webhookPath: path, hasEvalHooks: true }).listen(0);
+  const server = createApp({ services, sessions: new Sessions("test", "correct horse"), webhookPath: path, hasEvalHooks: true }).listen(0);
   await once(server, "listening");
   t.after(() => server.close());
   return { db, tms, services, client: services.accounts.own, url: `http://localhost:${(server.address() as AddressInfo).port}`, webhookPath: path };

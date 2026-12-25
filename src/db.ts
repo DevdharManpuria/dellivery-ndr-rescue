@@ -9,6 +9,9 @@ export interface Db {
   exec(sql: string): Promise<unknown>; // several statements at once, all or nothing
 }
 
+// The database's time as text that every browser reads the same way, such as 2026-12-26T04:30:00Z.
+export const isoTime = (column: string) => `to_char(${column} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')`;
+
 // Supabase's public certificate. Safe to commit: it is not a secret.
 const SUPABASE_CA = new URL("../certs/supabase-ca.crt", import.meta.url);
 

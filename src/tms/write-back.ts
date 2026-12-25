@@ -1,6 +1,6 @@
 import type { Db } from "../db.ts";
 import { withLock } from "../lock.ts";
-import type { Actor } from "../timeline.ts";
+import { type Actor, addEvent } from "../timeline.ts";
 import type { TmsAccounts } from "./accounts.ts";
 import { type TmsClient, TmsRejected, TmsUnavailable } from "./client.ts";
 
@@ -72,7 +72,8 @@ async function sendWaiting(db: Db, tms: TmsClient, awb: string): Promise<void> {
     if (status === "pending") return;
     // We told the customer "noted", and now it cannot be done. A person has to tell them.
     if (status === "rejected") {
-      await db.query("update conversations set outcome = 'handed_over', resolved_at = null where id = $1 and outcome <> 'opted_out'", [row.conversation_id]);
+      const { rows } = await db.query("update conversations set outcome = 'handed_over', resolved_at = null where id = $1 and outcome <> 'opted_out' returning id", [row.conversation_id]);
+      if (rows.length) await addEvent(db, awb, { type: "HANDED_TO_OPS", actor: "system", detail: { reason: "tms_problem" } });
     }
   }
 }

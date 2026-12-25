@@ -279,3 +279,17 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Why it sometimes failed:** the computer was so busy that a normal answer took over 200 ms. Our client saw a timeout and tried again, as it should.
 - **Same tests:** all 239 still run. Now one after the other, on one shared database that is wiped before each test.
 - **Look at:** `test/helpers.ts`, the `test` line in `package.json`
+
+## 26. Sign-in and data for the ops console
+
+- **What:** the part of the console that runs on the server. The screen comes next.
+- **Two ways in:** the desk uses a password (`DESK_PASSWORD`). Anyone else can look around as a guest.
+- **Guests see less:** no phone numbers, no addresses, only the first letter of the surname. This is removed on the server, so it never reaches their browser. Guests cannot search for it either.
+- **Known gap:** hiding addresses in free text uses the same rules as before an AI call. A very unusual address could slip through.
+- **Sign-in is a signed cookie,** valid for 12 hours. Nobody can change it without our secret, and a new password signs everyone out.
+- **The conversation id never reaches the console.** Whoever has that id can open the chat page and write as the customer. The console uses the number of the failed delivery instead.
+- **Five views:** needs a person, agent at work, rescued, not rescued, all.
+- **Rescued means saved in the TMS.** A booking that is still waiting for the TMS stays under "agent at work".
+- **Who comes first:** customers who asked for a person, before customers who never replied.
+- **Also fixed:** when the TMS refuses a booking later, the timeline now says why the desk got it.
+- **Look at:** `src/desk/`, `test/desk.test.ts`

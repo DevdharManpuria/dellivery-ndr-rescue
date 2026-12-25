@@ -3,6 +3,7 @@ import { loadConversation, receiveMessage, type Services, toMemory, toOrder } fr
 import { quickReplies } from "./agent/flow.ts";
 import type { Language } from "./agent/language.ts";
 import { replies } from "./agent/replies/index.ts";
+import { isoTime } from "./db.ts";
 import { DEMO_REASONS, startDemo, TRY_SAYING } from "./demo.ts";
 import { fail, isText, isUuid } from "./http.ts";
 import { TmsUnavailable } from "./tms/client.ts";
@@ -57,7 +58,7 @@ async function readChat({ db, now = () => new Date() }: Services, id: string, af
   const row = await loadConversation(db, id);
   if (!row) return undefined;
   const { rows: messages } = await db.query<ChatView["messages"][number]>(
-    `select id::int, sender, text, client_id, to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as at
+    `select id::int, sender, text, client_id, ${isoTime("created_at")} as at
      from messages where conversation_id = $1 and id > $2 order by id`,
     [id, after],
   );

@@ -1,6 +1,8 @@
 import express from "express";
 import type { Services } from "./agent/conversation.ts";
 import { chatApi } from "./chat-api.ts";
+import { deskApi } from "./desk/api.ts";
+import type { Sessions } from "./desk/session.ts";
 import { evalHooks } from "./eval-hooks.ts";
 import { onError } from "./http.ts";
 import { contactNewCustomers } from "./agent/follow-up.ts";
@@ -10,12 +12,13 @@ import { logError } from "./pii.ts";
 
 interface Parts {
   services: Services;
+  sessions: Sessions;
   webhookPath: string;
   hasEvalHooks?: boolean;
 }
 
 // Builds the web app without starting it, so tests can run it on their own port.
-export function createApp({ services, webhookPath, hasEvalHooks = false }: Parts) {
+export function createApp({ services, sessions, webhookPath, hasEvalHooks = false }: Parts) {
   const app = express();
   app.disable("x-powered-by");
   app.use(safeHeaders);
@@ -36,6 +39,7 @@ export function createApp({ services, webhookPath, hasEvalHooks = false }: Parts
   });
 
   if (hasEvalHooks) app.use("/api/eval", evalHooks(services));
+  app.use("/api/desk", deskApi(services.db, sessions));
   app.use("/api", chatApi(services));
   app.use(pages());
   app.use(onError);
