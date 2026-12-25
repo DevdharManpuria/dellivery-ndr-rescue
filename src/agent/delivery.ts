@@ -30,8 +30,11 @@ export function openDays(now: Date): string[] {
 export function openSlots(date: string, now: Date): Slot[] {
   const slots = Object.keys(SLOT_STARTS) as Slot[];
   if (date !== today(now)) return slots;
-  const hour = inIndia(now).getUTCHours();
-  return slots.filter((slot) => SLOT_STARTS[slot] > hour);
+  return slots.filter((slot) => SLOT_STARTS[slot] > hourInIndia(now));
+}
+
+export function hourInIndia(now: Date): number {
+  return inIndia(now).getUTCHours();
 }
 
 export function today(now: Date): string {

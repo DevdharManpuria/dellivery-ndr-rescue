@@ -14,6 +14,7 @@ export const en = {
     OTHER: "We could not deliver it.",
   },
   stopHint: "Reply STOP if you do not want these messages.",
+  reminder: (brand: string) => `A short reminder about your ${brand} order.`,
 
   // Questions
   askWhen: (days: string) => `Which day suits you: ${days}? Morning, afternoon or evening?`,

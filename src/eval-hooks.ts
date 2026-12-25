@@ -20,11 +20,9 @@ export function evalHooks(services: Services) {
       const [ndr, shipment] = await Promise.all([tms.findNdr(awb.trim()), tms.getShipment(awb.trim())]);
       if (!ndr) return fail(res, 404, "This shipment has no NDR");
       if (accountId) await accounts.remember(accountId, apiKey.trim());
-      await saveNdrs(db, [ndr]);
+      await saveNdrs(db, [ndr], accountId);
       // Test shipments share one phone number, so only this shipment's own opt-out counts here.
-      const { id, messages } = await startConversation(services, ndr.ndr_id, {
-        accountId, isOptedOut: shipment.opted_out, canRestart: true,
-      });
+      const { id, messages } = await startConversation(services, ndr.ndr_id, { isOptedOut: shipment.opted_out, canRestart: true });
       res.json({ conversation_id: id, messages: toJson(messages) });
     } catch (error) {
       if (error instanceof TmsRejected && error.status === 401) {

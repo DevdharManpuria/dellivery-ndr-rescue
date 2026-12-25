@@ -221,3 +221,14 @@ One entry per step: what, why, what can go wrong, where to look.
 - **STOP in a test** counts for that shipment only, because all test shipments share one phone number.
 - **Checked against the real TMS:** 12 customers in 4 languages, on 3 new accounts. All 12 ended right in the TMS.
 - **Look at:** `src/eval-hooks.ts`, `src/tms/accounts.ts`, `test/eval-hooks.test.ts`
+
+## 22. First contact, one reminder, then the ops desk
+
+- **First contact:** at once when the TMS tells us about a new failure, plus a check every minute. Only failures under 24 hours old.
+- **Skipped:** customers who said STOP on any of their orders.
+- **Reminder:** once, after 60 minutes of silence. It repeats our last question. Never between 9 PM and 9 AM.
+- **Still silent after another 60 minutes:** the ops desk gets it, with the reason, and the customer gets no more messages.
+- **Why a lock again:** the customer may answer in the same second as we send the reminder.
+- **Also fixed:** if the TMS was down and later refuses a booking we had noted, the ops desk is told.
+- **Our assumption:** 60 minutes and the night hours. The client only said "one reminder".
+- **Look at:** `src/agent/follow-up.ts`, `test/follow-up.test.ts`

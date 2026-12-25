@@ -3,7 +3,7 @@ import type { Db } from "./db.ts";
 import type { Ndr, TmsClient } from "./tms/client.ts";
 
 // Saves the NDRs we do not have yet, each with its first timeline event. Returns how many were new.
-export async function saveNdrs(db: Db, ndrs: Ndr[]): Promise<number> {
+export async function saveNdrs(db: Db, ndrs: Ndr[], accountId: string | null = null): Promise<number> {
   const { rows } = await db.query(
     `with incoming as (
        select * from jsonb_to_recordset($1::jsonb) as n (
@@ -11,9 +11,9 @@ export async function saveNdrs(db: Db, ndrs: Ndr[]): Promise<number> {
          attempted_at timestamptz, payment_mode text, cod_amount int, customer jsonb, address jsonb, items jsonb)
      ), added as (
        insert into ndrs (ndr_id, awb, brand, reason_code, courier_remark, attempt_no, attempted_at,
-                         payment_mode, cod_amount, customer_name, customer_phone, preferred_language, address, items)
+                         payment_mode, cod_amount, customer_name, customer_phone, preferred_language, address, items, account_id)
        select ndr_id, awb, brand, reason_code, courier_remark, attempt_no, attempted_at, payment_mode, cod_amount,
-              customer->>'name', customer->>'phone', customer->>'preferred_language', address, items
+              customer->>'name', customer->>'phone', customer->>'preferred_language', address, items, $2
        from incoming
        on conflict (ndr_id) do nothing
        returning ndr_id, awb, reason_code, attempted_at
@@ -22,7 +22,7 @@ export async function saveNdrs(db: Db, ndrs: Ndr[]): Promise<number> {
        select awb, 'DELIVERY_FAILED', 'tms', jsonb_build_object('reason', reason_code), attempted_at from added
      )
      select ndr_id from added`,
-    [JSON.stringify(ndrs)],
+    [JSON.stringify(ndrs), accountId],
   );
   return rows.length;
 }

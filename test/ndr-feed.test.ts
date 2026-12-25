@@ -37,7 +37,8 @@ for (const [name, wrap] of [
 
     assert.equal((await post("/api/webhooks/tms/guessed")).status, 404);
     assert.equal((await post(webhookPath)).status, 202);
-    await waitFor(async () => (await getTimeline(db, "AWB1")).length === 1);
+    // Saved, and the customer is contacted at once.
+    await waitFor(async () => (await getTimeline(db, "AWB1")).at(-1)?.type === "CUSTOMER_CONTACTED");
   });
 }
 

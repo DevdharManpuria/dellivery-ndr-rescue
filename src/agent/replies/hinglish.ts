@@ -14,6 +14,7 @@ export const hinglish: Replies = {
     OTHER: "Hum isse deliver nahi kar paye.",
   },
   stopHint: "Yeh messages nahi chahiye to STOP likhiye.",
+  reminder: (brand) => `Aapke ${brand} order ke baare mein ek chhota sa reminder.`,
 
   askWhen: (days) => `Kaunsa din theek rahega: ${days}? Subah, dopahar ya shaam?`,
   askSlot: (day, slots) => `${day} ko kab aayein: ${slots}?`,

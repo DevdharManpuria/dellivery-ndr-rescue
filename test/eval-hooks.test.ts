@@ -69,7 +69,7 @@ test("after a restart we still know their key, and it is not readable in the dat
   const { id: accountId } = services.accounts.forKey("their-key");
   await services.accounts.remember(accountId!, "their-key");
   const { id } = await addConversation(services, 1);
-  await db.query("update conversations set account_id = $1", [accountId]);
+  await db.query("update ndrs set account_id = $1", [accountId]);
   assert.doesNotMatch(JSON.stringify((await db.query("select * from tms_accounts")).rows), /their-key/);
 
   await receiveMessage(services, id, "tomorrow evening");

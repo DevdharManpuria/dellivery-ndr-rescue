@@ -32,7 +32,7 @@ interface NdrRow {
   items: { name: string; qty: number }[];
 }
 
-interface ConversationRow extends NdrRow {
+export interface ConversationRow extends NdrRow {
   id: string;
   account_id: string | null;
   language: Language;
@@ -49,7 +49,6 @@ export interface Started {
 }
 
 interface StartOptions {
-  accountId?: string | null;
   isOptedOut?: boolean;
   canRestart?: boolean; // only for the automated tests: begin again on the same shipment
 }
@@ -59,14 +58,14 @@ const MAX_LENGTH = 2_000; // nobody types this much, so the rest is cut off
 // Sends the first message for a failed delivery. Calling it twice does not message the customer twice.
 export function startConversation(
   { db, now = () => new Date() }: Services, ndrId: string,
-  { accountId = null, isOptedOut = false, canRestart = false }: StartOptions = {},
+  { isOptedOut = false, canRestart = false }: StartOptions = {},
 ): Promise<Started> {
   return withLock(`start:${ndrId}`, async () => {
     const { rows: [last] } = await db.query<{ id: string; round: number; is_untouched: boolean }>(
-      `select id, round, account_id is not distinct from $2 and outcome is null and handled_by = 'agent'
+      `select id, round, outcome is null and handled_by = 'agent'
          and not exists (select from messages where conversation_id = c.id and sender = 'customer') as is_untouched
        from conversations c where ndr_id = $1 order by round desc limit 1`,
-      [ndrId, accountId],
+      [ndrId],
     );
     if (last && (!canRestart || (last.is_untouched && !isOptedOut))) {
       const { rows } = await db.query<{ text: string }>("select text from messages where conversation_id = $1 and sender = 'agent' order by id", [last.id]);
@@ -81,16 +80,16 @@ export function startConversation(
     // One statement, so we never have a conversation without its first message.
     const { rows: [added] } = await db.query<{ id: string }>(
       `with started as (
-         insert into conversations (ndr_id, language, state, data, account_id, round, outcome)
+         insert into conversations (ndr_id, language, state, data, round, created_at, outcome)
          values ($1, $2, $3, $4, $7, $8, case when $5::text is null then 'opted_out' end) returning id
        ), logged as (
          insert into events (awb, type, actor, detail)
          select $6, 'CUSTOMER_CONTACTED', 'agent', jsonb_build_object('language', $2::text) where $5::text is not null
        ), sent as (
-         insert into messages (conversation_id, sender, text) select id, 'agent', $5 from started where $5::text is not null
+         insert into messages (conversation_id, sender, text, created_at) select id, 'agent', $5, $8 from started where $5::text is not null
        )
        select id from started`,
-      [ndrId, language, asked, JSON.stringify(data), text, ndr.awb, accountId, (last?.round ?? 0) + 1],
+      [ndrId, language, asked, JSON.stringify(data), text, ndr.awb, (last?.round ?? 0) + 1, now().toISOString()],
     );
     return { id: added!.id, isNew: true, messages: text === null ? [] : [text] };
   });
@@ -101,21 +100,27 @@ export function startConversation(
 export function receiveMessage(services: Services, id: string, message: string): Promise<string[] | undefined> {
   const text = message.trim().slice(0, MAX_LENGTH);
   return withLock(`conversation:${id}`, async () => {
-    const { db } = services;
-    const { rows: [row] } = await db.query<ConversationRow>(
-      "select n.*, c.* from conversations c join ndrs n using (ndr_id) where c.id = $1",
-      [id],
-    );
+    const { db, now = () => new Date() } = services;
+    const row = await loadConversation(db, id);
     if (!row) return undefined;
-    await db.query("insert into messages (conversation_id, sender, text) values ($1, 'customer', $2)", [id, text]);
+    await db.query("insert into messages (conversation_id, sender, text, created_at) values ($1, 'customer', $2, $3)", [id, text, now().toISOString()]);
     // A person is answering, so the agent stays quiet. Except for STOP, which must always work.
     if (row.handled_by === "human" && !readWithRules(text).signals.includes("stop")) return [];
 
-    const before: Memory = { ...row.data, language: row.language, asked: row.state, outcome: row.outcome ?? undefined };
+    const before = toMemory(row);
     const turn = await think(services, row, before, text);
-    await saveTurn(db, row, before, turn);
+    await saveTurn(db, row, before, turn, now());
     return turn.reply ? [turn.reply] : [];
   });
+}
+
+export async function loadConversation(db: Db, id: string): Promise<ConversationRow | undefined> {
+  const { rows } = await db.query<ConversationRow>("select n.*, c.* from conversations c join ndrs n using (ndr_id) where c.id = $1", [id]);
+  return rows[0];
+}
+
+export function toMemory({ data, language, state, outcome }: ConversationRow): Memory {
+  return { ...data, language, asked: state, ...(outcome && { outcome }) };
 }
 
 async function think({ db, accounts, ai, now = () => new Date() }: Services, row: ConversationRow, before: Memory, text: string): Promise<Turn> {
@@ -123,7 +128,8 @@ async function think({ db, accounts, ai, now = () => new Date() }: Services, row
   const tools = {
     isServiceable: (pincode: string) => tms.isServiceable(pincode),
     write: async (write: Write) => {
-      if (write.action === "opt-out") await rememberOptOut(db, row); // ours first, in case the TMS is down
+      // Test shipments share one phone number, so a STOP from a test may not silence our own customers.
+      if (write.action === "opt-out" && row.account_id === null) await rememberOptOut(db, row); // ours first, in case the TMS is down
       return writeBack(db, tms, { awb: row.awb, conversationId: row.id }, write);
     },
   };
@@ -138,24 +144,24 @@ async function think({ db, accounts, ai, now = () => new Date() }: Services, row
   } catch (error) {
     // The TMS is down or we have a bug. The customer still gets an answer, and a person takes a look.
     logError(`Conversation ${row.id} needs a person`, error);
-    return { memory: { ...before, outcome: "handed_over" }, reply: replies[before.language].handover };
+    return { memory: { ...before, outcome: "handed_over" }, reply: replies[before.language].handover, reason: "tms_problem" };
   }
 }
 
-async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, reply }: Turn): Promise<void> {
+async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, reply, reason }: Turn, now: Date): Promise<void> {
   const { language, asked, outcome, ...data } = memory;
   const isDone = outcome === "rescheduled" || outcome === "returned";
   await db.query(
     `with updated as (
        update conversations set language = $2, state = $3, data = $4, outcome = $5,
-         resolved_at = case when $6 then coalesce(resolved_at, now()) end
+         resolved_at = case when $6 then coalesce(resolved_at, $8) end
        where id = $1
      )
-     insert into messages (conversation_id, sender, text) select $1, 'agent', $7 where $7::text is not null`,
-    [row.id, language, asked, JSON.stringify(data), outcome ?? null, isDone, reply ?? null],
+     insert into messages (conversation_id, sender, text, created_at) select $1, 'agent', $7, $8 where $7::text is not null`,
+    [row.id, language, asked, JSON.stringify(data), outcome ?? null, isDone, reply ?? null, now.toISOString()],
   );
   const event = { handed_over: "HANDED_TO_OPS", closed: "CLOSED_POLITELY" }[outcome as string];
-  if (event && outcome !== before.outcome) await addEvent(db, row.awb, { type: event, actor: "agent" });
+  if (event && outcome !== before.outcome) await addEvent(db, row.awb, { type: event, actor: "agent", detail: reason && { reason } });
 }
 
 // The TMS records an opt-out for one shipment. We keep the phone number, to skip their other orders too.
@@ -171,7 +177,7 @@ async function recordAiCall(db: Db, id: string, usage: Reading["ai"]): Promise<v
   );
 }
 
-function toOrder(ndr: NdrRow): Order {
+export function toOrder(ndr: NdrRow): Order {
   return {
     reason: ndr.reason_code,
     name: ndr.customer_name.split(" ")[0] ?? "",

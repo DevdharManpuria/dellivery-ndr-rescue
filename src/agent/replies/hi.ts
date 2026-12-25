@@ -14,6 +14,7 @@ export const hi: Replies = {
     OTHER: "हम इसे डिलीवर नहीं कर पाए।",
   },
   stopHint: "ये मैसेज नहीं चाहिए तो STOP लिखिए।",
+  reminder: (brand) => `आपके ${brand} ऑर्डर के बारे में एक छोटा सा रिमाइंडर।`,
 
   askWhen: (days) => `कौन सा दिन ठीक रहेगा: ${days}? सुबह, दोपहर या शाम?`,
   askSlot: (day, slots) => `${day} को कब आएँ: ${slots}?`,

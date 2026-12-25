@@ -44,6 +44,7 @@ export interface Tools {
 export interface Turn {
   memory: Memory;
   reply?: string;
+  reason?: "asked_for_a_person" | "not_understood" | "tms_problem"; // why it went to the ops desk
 }
 
 interface Chat {
@@ -70,6 +71,17 @@ export function openConversation(order: Order, language: Language, now: Date): T
   return { memory: { ...memory, asked: question.asked }, reply: [say.hello(order.name, order.brand), say.why[reason], question.text, say.stopHint].join(" ") };
 }
 
+// The customer went silent, so we repeat our last question once.
+export function remind(order: Order, before: Memory, now: Date): Turn {
+  const memory = structuredClone(before);
+  const say = replies[memory.language];
+  const chat: Chat = { order, memory, say, notes: [say.reminder(order.brand)], now };
+  checkTime(chat, undefined); // the slot we asked about may be over by now
+  const question = sameQuestion(chat);
+  memory.asked = question.asked;
+  return { memory, reply: [...chat.notes, question.text].join(" ") };
+}
+
 // One customer message in, one reply out: fill in the form, then do or ask the next thing.
 export async function takeTurn(
   order: Order, before: Memory, message: string, reading: Understanding, tools: Tools, now: Date,
@@ -82,7 +94,7 @@ export async function takeTurn(
 
   if (memory.outcome === "opted_out") return { memory }; // never message them again, whatever they write
   if (said("stop")) return optOut(chat, tools);
-  if (said("asks_human")) return handOver(chat);
+  if (said("asks_human")) return handOver(chat, "asked_for_a_person");
   // "Useless service! Come tomorrow evening" is still a request, so only pure anger ends the chat.
   const isRequest = reading.day || reading.slot || reading.address || said(...REQUESTS);
   if (said("abuse") && !isRequest) return closePolitely(chat);
@@ -113,7 +125,7 @@ export async function takeTurn(
   memory.asked = question.asked;
   memory.stuck = isStuck ? memory.stuck + 1 : 0;
   if (isStuck && memory.outcome === "handed_over") return { memory }; // our team already has it
-  if (memory.stuck >= MAX_STUCK) return handOver(chat);
+  if (memory.stuck >= MAX_STUCK) return handOver(chat, "not_understood");
   return { memory, reply: [...chat.notes, question.text].join(" ") };
 }
 
@@ -289,7 +301,7 @@ async function carryOut(chat: Chat, tools: Tools): Promise<Turn> {
   let isSlow = false;
   for (const write of toWrites(memory.form)) {
     const { status } = await tools.write(write);
-    if (status === "rejected") return handOver(chat); // our own checks passed, so a person should look
+    if (status === "rejected") return handOver(chat, "tms_problem"); // our own checks passed, so a person should look
     if (status === "pending") isSlow = true;
 
     if (write.action === "address") notes.push(say.addressSaved);
@@ -340,6 +352,6 @@ async function optOut({ memory, say }: Chat, tools: Tools): Promise<Turn> {
 }
 
 // We keep listening after this. If the customer then says something clear, the agent still helps.
-function handOver({ memory, say }: Chat): Turn {
-  return { memory: { ...memory, stuck: 0, outcome: "handed_over" }, reply: say.handover };
+function handOver({ memory, say }: Chat, reason: Turn["reason"]): Turn {
+  return { memory: { ...memory, stuck: 0, outcome: "handed_over" }, reply: say.handover, reason };
 }

@@ -1,6 +1,7 @@
 import express from "express";
 import type { Services } from "./agent/conversation.ts";
 import { evalHooks } from "./eval-hooks.ts";
+import { contactNewCustomers } from "./agent/follow-up.ts";
 import { receiveNdr } from "./ndr-feed.ts";
 import { logError } from "./pii.ts";
 
@@ -24,7 +25,9 @@ export function createApp({ services, webhookPath, hasEvalHooks = false }: Parts
   // Answer at once and do the work after. If the work fails, polling picks the NDR up later.
   app.post(webhookPath, (req, res) => {
     res.sendStatus(202);
-    receiveNdr(services.db, services.accounts.own, req.body).catch((error) => logError("Webhook failed", error));
+    receiveNdr(services.db, services.accounts.own, req.body)
+      .then(() => contactNewCustomers(services))
+      .catch((error) => logError("Webhook failed", error));
   });
 
   if (hasEvalHooks) app.use("/api/eval", evalHooks(services));

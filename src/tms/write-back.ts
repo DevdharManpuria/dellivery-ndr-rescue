@@ -26,6 +26,7 @@ export interface Target {
 interface WriteRow {
   id: string;
   idempotency_key: string;
+  conversation_id: string;
   awb: string;
   action: Write["action"];
   body: Record<string, string>;
@@ -54,8 +55,8 @@ export function writeBack(db: Db, tms: TmsClient, target: Target, write: Write, 
 // Called every so often, to finish writes that were cut off by a crash or a long TMS outage.
 export async function resumePendingWrites(db: Db, accounts: TmsAccounts): Promise<void> {
   const { rows } = await db.query<{ awb: string; account_id: string | null }>(
-    `select awb, account_id from tms_writes w join conversations c on c.id = w.conversation_id
-     where status = 'pending' group by awb, account_id order by min(w.id) limit 20`,
+    `select w.awb, account_id from tms_writes w join conversations c on c.id = w.conversation_id join ndrs using (ndr_id)
+     where status = 'pending' group by w.awb, account_id order by min(w.id) limit 20`,
   );
   for (const { awb, account_id } of rows) {
     const tms = await accounts.forId(account_id);
@@ -67,7 +68,12 @@ export async function resumePendingWrites(db: Db, accounts: TmsAccounts): Promis
 async function sendWaiting(db: Db, tms: TmsClient, awb: string): Promise<void> {
   const { rows } = await db.query<WriteRow>("select * from tms_writes where awb = $1 and status = 'pending' order by id", [awb]);
   for (const row of rows) {
-    if ((await send(db, tms, row)).status === "pending") return;
+    const { status } = await send(db, tms, row);
+    if (status === "pending") return;
+    // We told the customer "noted", and now it cannot be done. A person has to tell them.
+    if (status === "rejected") {
+      await db.query("update conversations set outcome = 'handed_over', resolved_at = null where id = $1 and outcome <> 'opted_out'", [row.conversation_id]);
+    }
   }
 }
 
