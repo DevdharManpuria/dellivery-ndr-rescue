@@ -2,6 +2,8 @@
 export const en = {
   slots: { morning: "morning", afternoon: "afternoon", evening: "evening" },
   or: " or ",
+  yes: "Yes",
+  no: "No",
 
   // The first message: hello + why we write + a question + how to stop.
   hello: (name: string, brand: string) => `Hi ${name}, this is Dellivery, about your ${brand} order.`,

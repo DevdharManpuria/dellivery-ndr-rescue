@@ -1,10 +1,8 @@
-import express, { type Response } from "express";
+import express from "express";
 import { receiveMessage, type Services, startConversation } from "./agent/conversation.ts";
+import { fail, isText, isUuid } from "./http.ts";
 import { saveNdrs } from "./ndr-feed.ts";
-import { logError } from "./pii.ts";
 import { TmsRejected, TmsUnavailable } from "./tms/client.ts";
-
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 // The two endpoints for the automated tests. They use the same code as real conversations;
 // only the way in is different. Switched on with EVAL_HOOKS=true.
@@ -38,18 +36,12 @@ export function evalHooks(services: Services) {
   router.post("/conversations/:id/messages", async (req, res) => {
     const text = (req.body as Record<string, unknown> | undefined)?.text;
     if (!isText(text)) return fail(res, 400, "Send text");
-    const messages = UUID.test(req.params.id) ? await receiveMessage(services, req.params.id, text) : undefined;
+    const messages = isUuid(req.params.id) ? await receiveMessage(services, req.params.id, text) : undefined;
     if (!messages) return fail(res, 404, "Unknown conversation");
     res.json({ messages: toJson(messages) });
   });
 
-  router.use((error: Error & { status?: number }, _req: express.Request, res: Response, _next: express.NextFunction) => {
-    logError("Eval hook failed", error);
-    fail(res, 500, "Something went wrong on our side");
-  });
   return router;
 }
 
-const isText = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 const toJson = (messages: string[]) => messages.map((text) => ({ text }));
-const fail = (res: Response, status: number, error: string) => void res.status(status).json({ error });

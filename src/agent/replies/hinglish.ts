@@ -3,6 +3,8 @@ import type { Replies } from "./index.ts";
 export const hinglish: Replies = {
   slots: { morning: "subah", afternoon: "dopahar", evening: "shaam" },
   or: " ya ",
+  yes: "Haan",
+  no: "Nahi",
 
   hello: (name, brand) => `Hi ${name}, hum Dellivery se hain, aapke ${brand} order ke baare mein.`,
   why: {

@@ -59,5 +59,5 @@ export async function startApp(t: TestContext) {
   const server = createApp({ services, webhookPath: path, hasEvalHooks: true }).listen(0);
   await once(server, "listening");
   t.after(() => server.close());
-  return { db, tms, client: services.accounts.own, url: `http://localhost:${(server.address() as AddressInfo).port}`, webhookPath: path };
+  return { db, tms, services, client: services.accounts.own, url: `http://localhost:${(server.address() as AddressInfo).port}`, webhookPath: path };
 }

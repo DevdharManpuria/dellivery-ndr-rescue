@@ -55,6 +55,13 @@ export class FakeTms {
         const data = this.ndrs.slice((page - 1) * perPage, page * perPage);
         return reply(200, { data, next_page: page * perPage < this.ndrs.length ? page + 1 : null });
       }
+      if (req.method === "POST" && url.pathname === "/v1/sandbox/ndr") {
+        const { reason_code, language, customer_name } = JSON.parse((await req.toArray()).join(""));
+        const n = 100 + this.ndrs.length;
+        const customer = { name: customer_name, phone: "9000000000", preferred_language: language }; // always the same phone
+        this.ndrs.push(makeNdr(n, { reason_code, customer }));
+        return reply(200, this.ndrs.at(-1));
+      }
       const [, awb, action] = url.pathname.match(/^\/v1\/shipments\/(\w+)\/([\w-]+)$/) ?? [];
       if (req.method === "POST" && awb && action) {
         const body = JSON.parse((await req.toArray()).join(""));

@@ -108,6 +108,11 @@ export class TmsClient {
     await this.#call("POST", "/v1/webhooks", "background", { body: { url } });
   }
 
+  // Makes a practice order in the sandbox, with a delivery that just failed.
+  createTestNdr(body: { reason_code: string; language: string; customer_name: string }): Promise<Ndr> {
+    return this.#call("POST", "/v1/sandbox/ndr", "customer", { body });
+  }
+
   // Every write needs a key. A retry after a lost answer repeats the key, so the TMS does not write twice.
   async write(awb: string, action: string, body: object, idempotencyKey: string): Promise<void> {
     const path = `/v1/shipments/${encodeURIComponent(awb)}/${action}`;

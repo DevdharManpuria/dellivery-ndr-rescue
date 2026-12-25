@@ -82,6 +82,16 @@ export function remind(order: Order, before: Memory, now: Date): Turn {
   return { memory, reply: [...chat.notes, question.text].join(" ") };
 }
 
+// Buttons under our last question, so the customer can tap instead of type.
+export function quickReplies({ asked, form, language, outcome }: Memory, now: Date): string[] {
+  const say = replies[language];
+  if (outcome === "handed_over" || outcome === "opted_out" || outcome === "closed") return [];
+  if (asked === "confirm" || asked === "want" || asked === "pay_online") return [say.yes, say.no];
+  if (asked !== "when") return [];
+  if (form.date) return openSlots(form.date, now).map((slot) => say.slots[slot]);
+  return openDays(now).map((date) => dayName(date, language));
+}
+
 // Tells the AI what we asked, without any personal data.
 export function questionInWords({ asked, form }: Memory): string {
   if (asked === "confirm") return form.sendBack ? "should we cancel the order and return the parcel?" : "is the delivery plan we described right?";

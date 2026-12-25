@@ -3,6 +3,8 @@ import type { Replies } from "./index.ts";
 export const hi: Replies = {
   slots: { morning: "सुबह", afternoon: "दोपहर", evening: "शाम" },
   or: " या ",
+  yes: "हाँ",
+  no: "नहीं",
 
   hello: (name, brand) => `नमस्ते ${name}, हम Dellivery से हैं, आपके ${brand} ऑर्डर के बारे में।`,
   why: {

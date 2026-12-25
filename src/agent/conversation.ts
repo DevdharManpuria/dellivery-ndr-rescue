@@ -28,8 +28,9 @@ interface NdrRow {
   customer_name: string;
   customer_phone: string;
   preferred_language: string | null;
-  address: { line1: string };
+  address: { line1: string; city: string; pincode: string };
   items: { name: string; qty: number }[];
+  is_demo: boolean;
 }
 
 export interface ConversationRow extends NdrRow {
@@ -96,14 +97,14 @@ export function startConversation(
 }
 
 // Handles one customer message and gives our replies. Two messages sent quickly are handled in order.
-// Gives undefined if there is no such conversation.
-export function receiveMessage(services: Services, id: string, message: string): Promise<string[] | undefined> {
+// Gives undefined if there is no such conversation. `clientId` is the id the chat page gave the message.
+export function receiveMessage(services: Services, id: string, message: string, clientId?: string): Promise<string[] | undefined> {
   const text = message.trim().slice(0, MAX_LENGTH);
   return withLock(`conversation:${id}`, async () => {
     const { db, now = () => new Date() } = services;
     const row = await loadConversation(db, id);
     if (!row) return undefined;
-    await db.query("insert into messages (conversation_id, sender, text, created_at) values ($1, 'customer', $2, $3)", [id, text, now().toISOString()]);
+    if (!(await saveIncoming(db, id, text, now(), clientId))) return [];
     // A person is answering, so the agent stays quiet. Except for STOP, which must always work.
     if (row.handled_by === "human" && !readWithRules(text).signals.includes("stop")) return [];
 
@@ -112,6 +113,19 @@ export function receiveMessage(services: Services, id: string, message: string):
     await saveTurn(db, row, before, turn, now());
     return turn.reply ? [turn.reply] : [];
   });
+}
+
+// Gives false for a message we have already answered: the page sent it again because our answer got lost.
+async function saveIncoming(db: Db, id: string, text: string, now: Date, clientId?: string): Promise<boolean> {
+  const { rows: added } = await db.query(
+    `insert into messages (conversation_id, sender, text, created_at, client_id) values ($1, 'customer', $2, $3, $4)
+     on conflict (conversation_id, client_id) do nothing returning id`,
+    [id, text, now.toISOString(), clientId ?? null],
+  );
+  if (added.length) return true;
+  // If nothing came after it, we stopped halfway the first time. Then it still needs an answer.
+  const { rows: [last] } = await db.query<{ client_id: string | null }>("select client_id from messages where conversation_id = $1 order by id desc limit 1", [id]);
+  return last?.client_id === clientId;
 }
 
 export async function loadConversation(db: Db, id: string): Promise<ConversationRow | undefined> {
@@ -128,8 +142,8 @@ async function think({ db, accounts, ai, now = () => new Date() }: Services, row
   const tools = {
     isServiceable: (pincode: string) => tms.isServiceable(pincode),
     write: async (write: Write) => {
-      // Test shipments share one phone number, so a STOP from a test may not silence our own customers.
-      if (write.action === "opt-out" && row.account_id === null) await rememberOptOut(db, row); // ours first, in case the TMS is down
+      // Test and practice orders share one phone number, so a STOP from one may not silence the others.
+      if (write.action === "opt-out" && row.account_id === null && !row.is_demo) await rememberOptOut(db, row); // ours first, in case the TMS is down
       return writeBack(db, tms, { awb: row.awb, conversationId: row.id }, write);
     },
   };
