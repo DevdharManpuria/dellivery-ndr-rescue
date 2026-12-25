@@ -36,9 +36,10 @@ Personal details are replaced by labels such as [ADDRESS] or [PHONE].
 signals, all that apply:
 - stop: never message me again. "stop wasting my time" is abuse, not stop.
 - abuse: insults or swearing at us
-- yes / no: a clear answer to our question
+- yes / no: a clear answer to our question. A yes with a condition or a "but" is not a yes.
 - wants_order / refuses_order: still wants the parcel / did not order it, cancel, send it back
 - wrong_address: the address is wrong, incomplete or has changed
+- address_is_right: says the address we have is correct
 - wants_prepaid: wants to pay online instead of cash
 - asks_discount: asks for a discount, refund or free delivery
 - asks_human: wants to talk to a person, or has a problem that a person must solve

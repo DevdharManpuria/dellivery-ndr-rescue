@@ -13,11 +13,17 @@ export interface DayCheck {
   instead?: string; // the nearest day we can offer, when there is a problem
 }
 
-export function checkDay(request: DayRequest, now: Date): DayCheck | undefined {
-  const date = toDate(request, now);
+// Takes what the customer said, or a date we already have, which may be out of date by now.
+export function checkDay(request: DayRequest | string, now: Date): DayCheck | undefined {
+  const date = typeof request === "string" ? request : toDate(request, now);
   if (!date) return undefined; // not a real date, such as 31 February
   const problem = findProblem(date, now);
   return problem ? { date, problem, instead: nearestOpenDay(date, now) } : { date };
+}
+
+export function openDays(now: Date): string[] {
+  const days = Array.from({ length: MAX_DAYS_AHEAD + 1 }, (_, i) => addDays(today(now), i));
+  return days.filter((date) => !findProblem(date, now));
 }
 
 // The slots that can still be booked on a day. For today, that leaves out the ones already started.
@@ -46,10 +52,8 @@ function findProblem(date: string, now: Date): DayProblem | undefined {
 
 // Closest to what they asked for. If two days are equally close, the later one.
 function nearestOpenDay(wanted: string, now: Date): string {
-  const days = Array.from({ length: MAX_DAYS_AHEAD + 1 }, (_, i) => addDays(today(now), i));
   const distance = (date: string) => Math.abs(Date.parse(date) - Date.parse(wanted));
-  return days
-    .filter((date) => !findProblem(date, now))
+  return openDays(now)
     .sort((a, b) => distance(a) - distance(b) || b.localeCompare(a))[0]!; // never empty: only one Sunday in 4 days
 }
 

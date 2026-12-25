@@ -167,3 +167,15 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Full dates, never "tomorrow":** the customer may read the message a day later.
 - **Can go wrong:** the Hindi and Tamil have not been checked by a native speaker yet.
 - **Look at:** `src/agent/replies/`, `test/replies.test.ts`
+
+## 17. The conversation
+
+- **What:** the agent keeps a small form: day, slot, address, pay online, send back. Each message fills in part of it.
+- **How it decides:** code looks at the form and asks for whatever is missing. When nothing is missing, it shows the details and asks for a yes.
+- **One place writes to the TMS:** `carryOut`, and it only runs after a yes.
+- **A yes with a "but" is not a yes:** "Haan, par kal main ghar pe nahi hoon" does not book anything.
+- **Checked again at the yes:** "this afternoon" may be over by the time they answer.
+- **No dead ends:** after 3 messages without progress it goes to the ops desk, but the agent still helps if the customer then says something clear.
+- **Never says "booked" too early:** if the TMS is down, it says "we have noted this".
+- **Found by reading chats, not by tests:** "kal shaam bhej dena" was being saved as part of the address.
+- **Look at:** `src/agent/flow.ts`, `test/flow.test.ts`

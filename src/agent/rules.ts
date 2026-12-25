@@ -1,6 +1,6 @@
 import { has, toAsciiDigits, words } from "../text.ts";
 import type { Slot } from "../tms/write-back.ts";
-import { type AddressParts, parseAddress } from "./address.ts";
+import { ADDRESS_WORDS, type AddressParts, looksLikeAddress, parseAddress } from "./address.ts";
 import { detectLanguage, type Language } from "./language.ts";
 
 // One message can carry several signals: "Useless service. Come tomorrow evening" is abuse and a request.
@@ -12,6 +12,7 @@ export const SIGNALS = [
   "wants_order",
   "refuses_order", // not ordered, cancel, send it back
   "wrong_address",
+  "address_is_right", // the courier was wrong
   "wants_prepaid",
   "asks_discount", // discount, refund, free delivery
   "asks_human",
@@ -55,7 +56,7 @@ const PATTERNS: Partial<Record<Signal, RegExp>> = {
     "பயனற்ற|தொல்லை|முட்டாள்|பைத்திய|நாயே|மோசமான",
   ),
   wants_order: words(
-    `(?:i|we|still) (?:do |really )?(?:want|need) (?:it|this|my)|chahiye|chaiye|venum|vendum|${DONT} (?:cancel|return)|cancel mat`,
+    `(?:i|we|still) (?:do |really |still )?(?:want|need) (?:it|this|my|the)|(?:bring|deliver|send) (?:it|this)(?: again)?(?! back)|chahiye|chaiye|venum|vendum|${DONT} (?:cancel|return)|cancel mat`,
     "चाहिए|(?:रद्द|कैंसल|वापस) मत",
     "வேண்டும்|ரத்து செய்ய வேண்டாம்|ரத்து செய்யாதீர்கள்",
   ),
@@ -67,10 +68,15 @@ const PATTERNS: Partial<Record<Signal, RegExp>> = {
     "ஆர்டர் செய்யவில்லை|ரத்து|வேண்டாம்|திருப்பி அனுப்ப",
   ),
   wrong_address: words(
-    `(?:address|pata) (?:is |hi |to )?(?:wrong|incorrect|galat|incomplete|changed|badal)|(?:wrong|incorrect|galat|new|change (?:the |my )?) ?(?:address|pata)
+    `(?:address|pata) (?:is |hi |to )?(?:wrong|incorrect|galat|incomplete|changed|badal|not (?:correct|right)|(?:sahi|theek|thik) ${NO})|(?:wrong|incorrect|galat|new|change (?:the |my )?) ?(?:address|pata)
     |(?:house|flat|ghar) (?:ka )?(?:no|number|num) (?:is |was )?missing`,
-    "(?:पता|एड्रेस) (?:ही )?(?:गलत|ग़लत|अधूरा|बदल)|(?:गलत|ग़लत|नया) पता",
+    "(?:पता|एड्रेस) (?:ही )?(?:गलत|ग़लत|अधूरा|बदल|(?:सही|ठीक) नहीं)|(?:गलत|ग़लत|नया) पता",
     "முகவரி (?:தவறு|தவறா|மாற)|தவறான முகவரி|புதிய முகவரி",
+  ),
+  address_is_right: words(
+    `(?:address|pata) (?:is |hi |to |bilkul |already )*(?:correct|right|the same|same|sahi|theek|thik)(?! ${NO})|same address|(?:sahi|wahi|usi) (?:address|pate|pata)(?: par| pe)?`,
+    "(?:पता|एड्रेस) (?:तो |बिल्कुल )?(?:सही|ठीक|वही)(?! नहीं)|(?:उसी|वही) (?:पते|पता|एड्रेस)",
+    "முகவரி சரி(?!யில்லை| இல்லை)|அதே முகவரி",
   ),
   wants_prepaid: words(
     `(?:pay|paid|payment|paying) (?:it )?(?:online|now|digitally|by (?:card|upi))|online (?:pay|payment|kar)|upi|gpay|google pay|phonepe|paytm
@@ -103,6 +109,12 @@ const PATTERNS: Partial<Record<Signal, RegExp>> = {
 };
 
 const YES = /^(?:yes|yeah|yep|yup|ok|okay|okey|sure|correct|right|confirm(?:ed)?|done|haa?n?|ji|sahi|theek|thik|bilkul|aama?|seri|no (?:problem|issue|worries)|हाँ|हां|हा|जी|सही|ठीक|बिल्कुल|ஆம்|ஆமா|ஆமாம்|சரி|👍|✅)(?![\p{L}\p{M}])/iu;
+// "Haan, par kal main ghar pe nahi hoon": a yes with a "but" or a "not" is not a clear yes.
+const BUT = words(
+  `but|however|except|lekin|magar|par|not|can'?t|cannot|won'?t|don'?t|dont|${NO}|mat|illai`,
+  "लेकिन|मगर|पर|नहीं|मत",
+  "ஆனால்|இல்லை|வேண்டாம்|முடியாது",
+);
 const NO_START = new RegExp(`^(?:no|nope|nah|${NO}|नहीं|ना|இல்லை|illai)(?![\\p{L}\\p{M}])`, "iu");
 const NOT_RIGHT = words(
   `(?:sahi|theek|thik) ${NO}|not (?:correct|right|ok|okay)|incorrect|wrong|galat`,
@@ -141,7 +153,7 @@ const REJECTED_AFTER = /^\s*(?:ko |mein |me |को |में )?(?:nahi|nahin|n
 // Reads a message with word lists only: free, instant, and the text never leaves our server.
 export function readWithRules(message: string): Understanding {
   const text = toAsciiDigits(message).replace(/[’‘]/g, "'").replace(/\s+/g, " ").trim();
-  const address = parseAddress(text);
+  const address = parseAddress(withoutTimes(text));
   const plain = text.replace(/[^\p{L}\p{M}\p{N}' ]/gu, " ").replace(/\s+/g, " ").trim(); // no punctuation
 
   const found = new Set<Signal>();
@@ -161,10 +173,10 @@ export function readWithRules(message: string): Understanding {
     else if (YES.test(text)) found.add("yes");
   }
 
-  // Dates and times come from the parts about the future, outside the address ("Sector 21").
+  // Dates and times come from the parts about the future, outside the address ("Sector 21", "near Sunday market").
   const future = text
     .split(/[,.!?;।\n]+/)
-    .filter((part) => !has(part, PAST) && !(address && /\d/.test(part) && !hasTime(part)))
+    .filter((part) => !has(part, PAST) && !(address?.landmark && part.includes(address.landmark)) && !(address && /\d/.test(part) && !hasTime(part)))
     .join(" , ");
   const days = found.has("off_topic") ? [] : pick(future, DAYS);
   const slots = pick(future, SLOTS);
@@ -184,6 +196,7 @@ export function readWithRules(message: string): Understanding {
       (signals.length === 0 && !day && !slot && !address) || // nothing recognised
       (days.length > 1 && !date) || slots.length > 1 || // "kal ya parso"
       (found.has("refuses_order") && !!(day || slot)) || // "don't want it tomorrow"
+      (found.has("yes") && has(plain, BUT)) ||
       (found.has("stop") && signals.length > 1),
   };
 }
@@ -206,6 +219,16 @@ function pick<T>(text: string, options: [RegExp, T][]): T[] {
     });
   }
   return [...chosen];
+}
+
+// "Flat 302, Gandhi Road, 411021, kal shaam bhej dena": the last part is not address.
+// "Come tomorrow evening to Flat 302": the first words are not address.
+function withoutTimes(text: string): string {
+  return text
+    .split(/(?<=[,.!?;।\n])/) // keeps the punctuation
+    .filter((part) => !hasTime(part) || looksLikeAddress(part) || has(part, ADDRESS_WORDS))
+    .map((part) => (hasTime(part) ? part.replace(/^.*\b(?:to|at)\s+(?=\S.*\d)/i, "") : part))
+    .join("");
 }
 
 function hasTime(text: string): boolean {
