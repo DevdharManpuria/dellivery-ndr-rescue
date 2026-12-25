@@ -16,18 +16,26 @@ import { FakeTms, makeNdr } from "./fake-tms.ts";
 // and share this one. Every test wipes it clean first.
 const lite = new PGlite();
 after(() => lite.close());
+const db: Db = {
+  query: <Row>(sql: string, params?: unknown[]) => lite.query<Row>(sql, params),
+  exec: (sql) => lite.exec(sql),
+};
+let wipe = ""; // empties every table. Known once the tables exist, and quicker than making them again
 
 export async function emptyDb(): Promise<Db> {
-  await lite.exec("drop schema public cascade; create schema public;");
-  return {
-    query: <Row>(sql: string, params?: unknown[]) => lite.query<Row>(sql, params),
-    exec: (sql) => lite.exec(sql),
-  };
+  wipe = "";
+  await db.exec("drop schema public cascade; create schema public;");
+  return db;
 }
 
 export async function testDb(): Promise<Db> {
-  const db = await emptyDb();
-  await migrate(db);
+  if (wipe) {
+    await db.exec(wipe);
+    return db;
+  }
+  await migrate(await emptyDb());
+  const { rows } = await db.query<{ tables: string }>("select string_agg(tablename, ', ') as tables from pg_tables where schemaname = 'public' and tablename <> 'schema_migrations'");
+  wipe = `truncate ${rows[0]!.tables} restart identity`;
   return db;
 }
 

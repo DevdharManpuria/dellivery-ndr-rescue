@@ -11,8 +11,9 @@ export function pages() {
   const router = express.Router();
   router.get("/", (_req, res) => res.sendFile(web("start.html")));
   router.get("/chat/:id", (_req, res) => res.sendFile(web("chat.html")));
-  for (const name of ["start", "chat"]) {
-    const script = stripTypeScriptTypes(readFileSync(web(`${name}.ts`), "utf8"));
+  router.get(["/desk", "/desk/:ref"], (_req, res) => res.sendFile(web("desk.html")));
+  for (const name of ["start", "chat", "desk", "desk-words", "shared"]) {
+    const script = stripTypeScriptTypes(readFileSync(web(`${name}.ts`), "utf8")).replaceAll(/(from "\.\/[\w-]+)\.ts"/g, '$1.js"');
     router.get(`/assets/${name}.js`, (_req, res) => void res.type("js").send(script));
   }
   router.use("/assets/fonts", express.static(web("assets/fonts"), { immutable: true, maxAge: "1y" }));

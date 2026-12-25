@@ -1,11 +1,11 @@
 import type { ChatView } from "../src/chat-api.ts";
+import { clock, element, find, htmlLang, longDay, tappable } from "./shared.ts";
 
 // The customer's chat page. The server decides everything. This file only shows and sends messages.
 type Message = ChatView["messages"][number];
 
 const ASK_EVERY_MS = 3_000; // for reminders and answers from a person
 
-const find = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const list = find<HTMLOListElement>(".messages");
 const buttons = find(".buttons");
 const composer = find<HTMLFormElement>(".composer");
@@ -42,7 +42,7 @@ function show(view: ChatView): void {
     }
     if (message.sender !== "customer") for (const sent of list.querySelectorAll<HTMLElement>("[data-status=Sent]")) setStatus(sent, "Read");
   }
-  list.lang = view.language === "hinglish" ? "hi-Latn" : view.language;
+  list.lang = htmlLang(view.language);
   find(".about").textContent = `Your ${view.brand} order`;
   if (waiting.size === 0) showButtons(view.buttons);
   if (view.demo) showOrder(view.demo);
@@ -63,7 +63,7 @@ function setStatus(item: HTMLElement, status: "Sending" | "Sent" | "Read"): void
 }
 
 function addDay(at: string): void {
-  const day = new Date(at).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).replace(",", "");
+  const day = longDay(at);
   if (day === lastDay) return;
   lastDay = day;
   list.insertBefore(element("li", day, "day"), waiting.values().next().value ?? null);
@@ -93,6 +93,7 @@ function showOrder(demo: NonNullable<ChatView["demo"]>): void {
       return item;
     }),
   );
+  find<HTMLAnchorElement>(".desk-link").href = demo.desk;
   orderCard.hidden = false;
   find(".order-button").hidden = false;
 }
@@ -183,26 +184,6 @@ input.addEventListener("input", fitInput);
 function fitInput(): void {
   input.style.height = "auto";
   input.style.height = `${input.scrollHeight}px`;
-}
-
-// ---- Small helpers
-
-function element(tag: string, text: string, className = ""): HTMLElement {
-  const node = document.createElement(tag);
-  node.textContent = text; // never as HTML: customers can type anything
-  node.className = className;
-  return node;
-}
-
-function tappable(text: string, onTap: () => void): HTMLButtonElement {
-  const button = element("button", text) as HTMLButtonElement;
-  button.type = "button";
-  button.addEventListener("click", onTap);
-  return button;
-}
-
-function clock(at: string): string {
-  return new Date(at).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
 }
 
 // ---- Staying at the newest message, unless the customer scrolled up to read

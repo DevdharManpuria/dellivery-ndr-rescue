@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>NDR desk</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#123b38">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/desk.css">
+  <script type="module" src="/assets/desk.js"></script>
+</head>
+<body class="door">
+  <main class="sign-in" hidden>
+    <div class="hanger">
+      <span class="knob"></span>
+      <div class="card">
+        <p class="card-brand">Dellivery</p>
+        <h1>NDR desk</h1>
+        <form id="sign-in">
+          <label>Your name <input name="name" autocomplete="name" maxlength="40" required></label>
+          <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="main-button">Sign in</button>
+          <p class="problem" role="alert"></p>
+        </form>
+        <button class="guest" type="button">Look around as a guest</button>
+        <p>Guests see every chat, without phone numbers and addresses.</p>
+      </div>
+    </div>
+  </main>
+
+  <div class="desk" hidden>
+    <header class="bar">
+      <img src="/assets/icon.svg" alt="" width="32" height="32">
+      <h1>NDR desk</h1>
+      <p class="offline" role="status"></p>
+      <p class="viewer"></p>
+      <button class="sign-out" type="button">Sign out</button>
+    </header>
+
+    <form class="scope" id="filters">
+      <fieldset class="views">
+        <legend class="visually-hidden">Show</legend>
+        <label><input type="radio" name="view" value="needs_person" checked> Needs a person <output data-count="needs_person"></output></label>
+        <label><input type="radio" name="view" value="working"> Agent at work <output data-count="working"></output></label>
+        <label><input type="radio" name="view" value="rescued"> Rescued <output data-count="rescued"></output></label>
+        <label><input type="radio" name="view" value="not_rescued"> Not rescued <output data-count="not_rescued"></output></label>
+        <label><input type="radio" name="view" value="all"> All <output data-count="all"></output></label>
+      </fieldset>
+      <div class="selects">
+        <label>Orders
+          <select name="source">
+            <option value="">All</option>
+            <option value="customer">Customers</option>
+            <option value="practice">Practice orders</option>
+            <option value="test">Automated tests</option>
+          </select>
+        </label>
+        <label>Why it failed <select name="reason"><option value="">Any</option></select></label>
+        <label>Language <select name="language"><option value="">Any</option></select></label>
+      </div>
+    </form>
+
+    <section class="list" aria-label="Conversations">
+      <label class="search"><span class="visually-hidden">Search</span><input form="filters" type="search" name="search" autocomplete="off" enterkeyhint="search"></label>
+      <ol class="rows"></ol>
+      <p class="nobody"></p>
+      <button class="clear" type="button" hidden>Clear search and filters</button>
+      <button class="more" type="button" hidden>Show more</button>
+    </section>
+
+    <main class="record">
+      <p class="choose">Choose a conversation to read it.</p>
+      <header hidden>
+        <a class="back" href="/desk" aria-label="Back to the list"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <div>
+          <h2></h2>
+          <p class="status"></p>
+        </div>
+        <button class="facts-button" type="button" popovertarget="facts">Shipment</button>
+      </header>
+      <ol class="messages" role="log" aria-label="Messages" tabindex="0" hidden></ol>
+      <aside class="facts" id="facts" popover hidden>
+        <button class="close" type="button" popovertarget="facts" popovertargetaction="hide">Close</button>
+        <h3>Shipment</h3>
+        <dl></dl>
+        <div class="waiting" hidden><h3>Waiting for the TMS</h3><ul></ul></div>
+        <h3>What happened</h3>
+        <ol class="timeline"></ol>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

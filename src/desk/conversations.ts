@@ -42,8 +42,8 @@ interface Summary {
 }
 
 export interface DeskRow extends Summary {
-  at: string; // last message
-  last: { sender: Sender; text: string } | null;
+  at: string; // the last message, from anyone
+  said: string | null; // the customer's last words
 }
 
 export interface DeskList {
@@ -112,14 +112,15 @@ export async function listConversations(db: Db, viewer: Viewer, { view, search, 
   const filters = [search, source, reason, language];
 
   const [{ rows: found }, { rows: perStatus }] = await Promise.all([
-    db.query<Found & { at: string; sender: Sender | null; text: string | null }>(
+    db.query<Found & { at: string; said: string | null }>(
       `${matching}
-       select f.*, handover, sender, text, ${isoTime("coalesce(last.created_at, f.created_at)")} as at
-       from f ${HANDOVER}
-       left join lateral (select sender, text, created_at from messages where conversation_id = f.id order by id desc limit 1) last on true
+       select f.*, handover, ${isoTime("last_at")} as at,
+         (select text from messages where conversation_id = f.id and sender = 'customer' order by id desc limit 1) as said
+       from f ${HANDOVER},
+       lateral (select coalesce(max(created_at), f.created_at) as last_at from messages where conversation_id = f.id) last
        where status = any($5::text[])
        -- people who are waiting for an answer come before people who never wrote back
-       order by ($6 and handover is not distinct from 'no_reply'), coalesce(last.created_at, f.created_at) desc, f.id
+       order by ($6 and handover is not distinct from 'no_reply'), last_at desc, f.id
        limit $7`,
       [...filters, VIEWS[view], view === "needs_person", limit],
     ),
@@ -129,7 +130,7 @@ export async function listConversations(db: Db, viewer: Viewer, { view, search, 
   const countOf = (statuses: Status[]) => perStatus.reduce((sum, row) => sum + (statuses.includes(row.status) ? row.count : 0), 0);
   return {
     counts: Object.fromEntries(Object.entries(VIEWS).map(([name, statuses]) => [name, countOf(statuses)])) as Record<View, number>,
-    rows: found.map((row) => ({ ...toSummary(row, viewer), at: row.at, last: row.sender && { sender: row.sender, text: textFor(viewer, row, row.sender, row.text!) } })),
+    rows: found.map((row) => ({ ...toSummary(row, viewer), at: row.at, said: row.said && textFor(viewer, row, "customer", row.said) })),
   };
 }
 

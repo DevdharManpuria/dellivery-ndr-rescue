@@ -71,7 +71,7 @@ test("the list sorts every conversation into one view, and people who wait for a
   assert.deepEqual(all.counts, { needs_person: 2, working: 1, rescued: 1, not_rescued: 2, all: 6 });
   assert.equal(all.rows.length, 6);
   const { rows } = await list("?view=needs_person");
-  assert.deepEqual(rows.map(({ ref, handover }) => [ref, handover]), [["NDR4-1", "asked_for_a_person"], ["NDR6-1", "no_reply"]]);
+  assert.deepEqual(rows.map(({ ref, handover, said }) => [ref, handover, said]), [["NDR4-1", "asked_for_a_person", "I want to talk to a person"], ["NDR6-1", "no_reply", null]]);
   assert.deepEqual((await list("?view=not_rescued")).rows.map(({ status }) => status).sort(), ["closed", "opted_out"]);
 });
 

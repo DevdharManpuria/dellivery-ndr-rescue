@@ -293,3 +293,16 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Who comes first:** customers who asked for a person, before customers who never replied.
 - **Also fixed:** when the TMS refuses a booking later, the timeline now says why the desk got it.
 - **Look at:** `src/desk/`, `test/desk.test.ts`
+
+## 27. The ops console
+
+- **What:** `/desk`. Views on the left, the list, the chat, and the shipment with its timeline on a pink card. On a phone they take turns.
+- **The list shows the customer's last words,** not the agent's. That helps the desk decide who to help first.
+- **The timeline says why:** "Handed to the desk: asked for a person", "New delivery booked: Monday 28 December, evening".
+- **Live:** it asks the server every 4 seconds, and stops when the tab is hidden. A slow old answer can never replace a newer one.
+- **The address bar holds everything:** open chat, view and filters. So reload, the back button and sending a link to a colleague all work.
+- **Signing out empties the page,** so no customer data stays on a shared computer.
+- **From the chat page** there is a link to the same chat on the desk. Open both next to each other to see it live.
+- **Tested in a real browser:** guest and desk, phone and computer, lost connection, HTML as a message, very long names.
+- **A bug our check missed:** on a phone the whole page slid sideways. Only the screenshot showed it. Now there is a check for it.
+- **Look at:** `web/desk.ts`, `web/desk-words.ts`, `web/assets/desk.css`

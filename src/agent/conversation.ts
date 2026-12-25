@@ -36,6 +36,7 @@ interface NdrRow {
 export interface ConversationRow extends NdrRow {
   id: string;
   account_id: string | null;
+  round: number;
   language: Language;
   state: Memory["asked"];
   data: Pick<Memory, "heardLanguage" | "form" | "saved" | "stuck">;

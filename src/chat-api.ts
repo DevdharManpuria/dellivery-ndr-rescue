@@ -51,7 +51,7 @@ export interface ChatView {
   messages: { id: number; sender: "customer" | "agent" | "human"; text: string; at: string; client_id: string | null }[];
   buttons: string[];
   // Only for practice orders. A real customer knows their own order, and a link can be forwarded.
-  demo?: { name: string; item: string; amount: number; address: string; tries: { label: string; text: string }[] };
+  demo?: { name: string; item: string; amount: number; address: string; desk: string; tries: { label: string; text: string }[] };
 }
 
 async function readChat({ db, now = () => new Date() }: Services, id: string, after: number): Promise<ChatView | undefined> {
@@ -70,7 +70,7 @@ async function readChat({ db, now = () => new Date() }: Services, id: string, af
     messages,
     buttons: row.handled_by === "agent" ? quickReplies(toMemory(row), now()) : [],
     ...(row.is_demo && {
-      demo: { name: row.customer_name, item: order.items, amount: order.amount, address: `${line1}, ${city} ${pincode}`, tries: TRY_SAYING[row.language] },
+      demo: { name: row.customer_name, item: order.items, amount: order.amount, address: `${line1}, ${city} ${pincode}`, desk: `/desk/${row.ndr_id}-${row.round}`, tries: TRY_SAYING[row.language] },
     }),
   };
 }

@@ -16,6 +16,11 @@ Open the live link. Tick why the delivery failed and a language, then chat with 
 practice order in the Dellivery sandbox, so everything after that is real: the agent, the rules, and the
 write-back to the TMS.
 
+## Look at it as the ops desk
+
+Open `/desk` and choose "Look around as a guest". Guests see every chat, without phone numbers and addresses.
+The desk itself signs in with `DESK_PASSWORD`. A practice chat has a link to its own page on the desk.
+
 ## Test hooks
 
 Set `EVAL_HOOKS=true` to switch them on.
