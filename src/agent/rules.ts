@@ -33,6 +33,7 @@ export interface Understanding {
   address?: AddressParts;
   language?: Language;
   unsure: boolean; // the rules found nothing, or things that do not fit together
+  incomplete?: boolean; // what we found is right, but there may be more in the message
 }
 
 const NO = "(?:nahi|nahin|nhi|nai)";
@@ -42,10 +43,13 @@ const STOP_ALONE = /^(?:please |pls |plz )*(?:stop|unsubscribe|opt ?out|स्�
 const STOP_MESSAGES = words(
   `stop (?:messaging|texting|contacting|calling|sending|spamming|bhejna|(?:these |all |the |your )?(?:messages?|msgs?|sms))
   |(?:${DONT}|never) (?:message|msg|text|contact|disturb|send (?:me )?(?:any )?(?:more )?(?:messages?|msgs?|sms))
-  |(?:messages?|msgs?|sms) (?:bhejna |karna )?(?:band|bandh|mat)(?: karo| kar do| bhejo)?|(?:band|bandh) karo (?:messages?|msgs?|sms)
-  |unsubscribe|opt ?out|remove my number`,
-  "(?:मैसेज|मेसेज|संदेश) (?:भेजना |करना )?(?:मत|बंद)(?: करो| भेजो| कीजिए| भेजिए)?",
-  "(?:செய்தி|மெசேஜ்)(?:கள்)? (?:அனுப்பாதீர்கள்|அனுப்ப வேண்டாம்|வேண்டாம்)",
+  |(?:messages?|msgs?|sms|texts?|notifications?) (?:bhejna |karna |aana )?(?:band|bandh|mat|nahi chahiye|nhi chahiye)(?: karo| kar do| bhejo)?
+  |(?:messages?|msgs?|sms|spam|whatsapp) (?:\\S+ ){0,1}(?:${NO}|mat|band|bandh)(?! (?:mila|aaya|aya|dekha|padha|samajh|samjha|pata|hai kya))
+  |(?:remove|delete) (?:me|my \\S+) from|(?:band|bandh|stop) (?:karo |kar do )?(?:(?:ye|yeh|sab|saare|in|apne) )*(?:messages?|msgs?|sms|texts?)|(?:no|any) more (?:messages?|msgs?|texts?|sms|updates?|notifications?)|opt me out
+  |unsubscribe|opt ?out|(?:remove|delete|block) (?:my|this) number|take me off`,
+  "(?:मैसेज|मेसेज|संदेश|एसएमएस)(?: \\S+)? (?:भेजना |करना )?(?:मत|बंद|नहीं चाहिए)(?: करो| भेजो| कीजिए| भेजिए)?|(?:मेरा नंबर|नंबर) (?:हटा|डिलीट|ब्लॉक)",
+  `(?:செய்தி|மெசேஜ்|மெசேஜும்|நோட்டிபிகேஷன்|எஸ்எம்எஸ்)\\S*(?: \\S+){0,2}? (?:அனுப்பாதீ|அனுப்ப வேண்டாம்|அனுப்ப வேணாம்|வேண்டாம்|வேணாம்|வரக்கூடாது|நிறுத்து|நிப்பாட்டு)
+  |(?:வேண்டாம்|வேணாம்)\\S* (?:\\S+ ){0,2}(?:நோட்டிபிகேஷன்|மெசேஜ்)|ஸ்டாப் (?:\\S+ ){0,2}மெசேஜ|நோ மோர் மெசேஜ|(?:வாட்ஸ்அப்|மெசேஜ்) (?:\\S+ )?பண்ணாதீ|(?:பிளாக்|ப்ளாக்) பண்ணி|அனுப்புறதை (?:நிறுத்து|நிப்பாட்டு)`,
 );
 
 const HELP_ALONE = /^(?:please )?(?:help|madad|मदद|உதவி)(?: (?:me|please|karo|chahiye|चाहिए|வேண்டும்))?$/iu; // we tell angry customers to write HELP
@@ -53,9 +57,9 @@ const HELP_ALONE = /^(?:please )?(?:help|madad|मदद|உதவி)(?: (?:me|
 const PATTERNS: Partial<Record<Signal, RegExp>> = {
   abuse: words(
     `useless|idiots?|stupid|fools?|go to hell|worst|pathetic|shut up|bastards?|fuck(?:ing|ers?)?|shit|bullshit|wasting my time
-    |bekaar|bekar|pagal|bakwas|dimaa?g mat|saale?|harami|kamine|kutte|kutta|gadhe|gadha|chutiy[ae]|bhenchod|madarchod|mc|bc`,
-    "बेकार|पागल|बकवास|परेशान मत|दिमाग मत|साले|हरामी|कमीने|कुत्ते|गधे|चूतिये",
-    "பயனற்ற|தொல்லை|முட்டாள்|பைத்திய|நாயே|மோசமான",
+    |bekaar|bekar|pagal|bakwas|faltu|dimaa?g kharab|tam(?:ee|i)z|badtam(?:ee|i)z|ghatiya|bewakoof|bewkoof|nalayak|nikamm[ae]|ullu|third class|cheaters?|crap|rubbish|nonsense|disgusting|aukaat|never order(?:ing)? (?:from you |here )?again|disturb mat|dimaa?g mat|saale?|harami|kamine|kutte|kutta|gadhe|gadha|chutiy[ae]|bhenchod|madarchod|mc|bc`,
+    "बेकार|पागल|बकवास|फालतू|फ़ालतू|दिमाग (?:खराब|ख़राब)|घटिया|तमीज़?|बदतमीज़?|बेवकूफ़?|निकम्मे|नालायक|परेशान मत|दिमाग मत|साले|हरामी|कमीने|कुत्ते|गधे|चूतिये",
+    "பயனற்ற|தொல்லை|லூசு|நாய்|எருமை|அறிவில்ல|அறிவு இருக்கா|கேவலம|தொலைக்கிற|வேஸ்ட்|மொக்கை|போடா|மோசம்|முட்டாள்|பைத்திய|நாயே|மோசமான",
   ),
   wants_order: words(
     `(?:i|we|still) (?:do |really |still )?(?:want|need) (?:it|this|my|the)|(?:bring|deliver|send) (?:it|this)(?: again)?(?! back)|chahiye|chaiye|venum|vendum|${DONT} (?:cancel|return)|cancel mat`,
@@ -66,9 +70,10 @@ const PATTERNS: Partial<Record<Signal, RegExp>> = {
     `(?:never|didn'?t|did not|haven'?t|have not|not) (?:order|ordered|place|placed)|not (?:my order|mine|interested)
     |(?:${DONT}|no longer) (?:want|need)|cancel(?:led)?|return (?:it|this|the|kar)|(?:send|take) (?:it|this) back
     |stop (?:the |this |my )?(?:delivery|order|parcel)|(?:delivery|order|parcel) (?:rok|band)
-    |order (?:hi )?${NO} (?:kiya|ki|kia|diya)|${NO} chai?h?iye|(?:wapas|vapas) (?:le|bhej|kar)|vendaa?m`,
-    "ऑर्डर (?:ही )?नहीं|नहीं चाहिए|वापस (?:ले|भेज|कर)|रद्द|कैंसल",
-    "ஆர்டர் செய்யவில்லை|ரத்து|வேண்டாம்|திருப்பி அனுப்ப",
+    |order (?:hi )?${NO} (?:kiya|ki|kia|diya)|${NO} (?:chai?h?iye|lena|mangta|mangaya)|(?:w|v)aa?p[ai]s (?:le|bhej|kar)|rto|galti se order|ordered by mistake|vendaa?m
+    |changed my mind|(?:already )?bought (?:it |one )?(?:from |somewhere |elsewhere)`,
+    "ऑर्डर (?:ही )?नहीं|नहीं (?:चाहिए|लेना|मंगाया|मँगाया)|वापस (?:ले|भेज|कर)|रद्द|कैंसल|कैंसिल|गलती से ऑर्डर",
+    "ஆர்டர் செய்யவில்லை|ஆர்டர் ?(?:ஏ|ே)? ?போடல|ஆர்டரே|ரத்து|கேன்சல்|ரிட்டர்ன்|வேண்டாம்|வேணாம்|தேவையில்லை|தேவை இல்லை|திருப்பி அனுப்ப|தப்பா ஆர்டர்",
   ),
   wrong_address: words(
     `(?:address|pata) (?:is |hi |to )?(?:wrong|incorrect|galat|incomplete|changed|badal|not (?:correct|right)|(?:sahi|theek|thik) ${NO})|(?:wrong|incorrect|galat|new|change (?:the |my )?) ?(?:address|pata)
@@ -83,31 +88,33 @@ const PATTERNS: Partial<Record<Signal, RegExp>> = {
   ),
   wants_prepaid: words(
     `(?:pay|paid|payment|paying) (?:it )?(?:online|now|digitally|by (?:card|upi))|online (?:pay|payment|kar)|upi|gpay|google pay|phonepe|paytm
-    |(?:payment|pay|upi) link|link (?:bhej|send|do)|prepaid|debit card|credit card|net ?banking`,
+    |(?:payment|pay|upi) link|link (?:bhej|send|do)|prepaid|cashless|card se (?:pay|payment)|debit card|credit card|net ?banking`,
     "ऑनलाइन|यूपीआई|भुगतान|पेमेंट लिंक",
     "ஆன்லைன|செலுத்த",
   ),
   asks_discount: words(
-    `discounts?|refunds?|cash ?back|free delivery|coupon|offer|compensation|(?:price|paise|rate|daam) kam|kam (?:karo|kar do)`,
-    "छूट|डिस्काउंट|रिफंड|रिफ़ंड|कैशबैक|(?:दाम|कीमत|पैसे) (?:कम|वापस)",
-    "தள்ளுபடி|பணத்தை திரும்ப|பணம் திரும்ப|ரீஃபண்ட்",
+    `discounts?|refunds?|cash ?back|free (?:delivery|shipping)|(?:delivery|shipping) free|price cut|coupon|offer|compensation|(?:price|pais[ae]|pese|rate|daam) (?:thoda |kuch )?kam|(?:kam|sasta) (?:karo|kar do|lagao)|chh?oot|concession`,
+    "छूट|रियायत|कम दाम|कम (?:करो|कर दो|कीजिए)|सस्ता|डिस्काउंट|रिफंड|रिफ़ंड|कैशबैक|(?:दाम|कीमत|पैसे) (?:कम|वापस)",
+    "தள்ளுபடி|டிஸ்கவுண்ட்|ஆஃபர்|ஆபர்|ஃப்ரீ|இலவச|ரீபண்ட்|(?:விலை|பணம்|ரேட்|அமௌன்ட்) (?:\\S+ )?(?:குறை|கம்மி)|குறைச்சு|பணத்தை திரும்ப|பணம் திரும்ப|ரீஃபண்ட்",
   ),
   asks_human: words(
-    `(?:talk|speak|connect me) (?:to|with) (?:a |an |your |the )?(?:human|person|agent|someone|manager|executive|real)|customer (?:care|support|service number)
-    |call me|(?:insaan|kisi|manager|agent) se baa?t|baa?t kara?[on]|phone kar(?:o|na|iye)|already paid|payment (?:ho gaya|kar diya)`,
-    "(?:इंसान|किसी|मैनेजर) से बात|बात करा|फ़?ोन कीजिए|कस्टमर केयर",
-    "பேச வேண்டும்|மேலாளர்|வாடிக்கையாளர் சேவை",
+    `(?:talk|speak|connect|connect me|transfer(?: me| chat)?) (?:to|with) (?:a |an |your |the |some)?(?:human|person|agent|someone|one|manager|executive|real|live|customer|supervisor)
+    |customer (?:care|support|service number)|(?:real|a|any) (?:person|human)|live agent|call (?:me|back)|(?:insaan|kisi|manager|agent|person|aadmi|banda|bande) se (?:baa?t|connect)
+    |baa?t kar(?:a?[on]|wao|ao|ni|na)|(?:phone|call) (?:kar(?:o|na|iye|do)|lagao)|already paid|payment (?:ho gaya|kar diya)`,
+    "(?:इंसान|किसी|मैनेजर|आदमी|एजेंट) से बात|बात (?:करा|करनी|करवा)|(?:फ़ोन|फोन|कॉल) (?:कीजिए|करो|करिए|लगाओ|कर दो)|कस्टमर केयर",
+    "பேச வேண்டும்|பேசணும்|பேசனும்|மேலாளர்|மேனேஜ|வாடிக்கையாளர் சேவை|கஸ்டமர் கேர்|(?:போன்|கால்|போன் கால்) பண்ணு|போனை போடு|மனுஷ|மனித|ரியல் பர்சன்|ஆள் கிட்ட|ஆளுக",
   ),
   asks_order_details: words(
     `(?:what|which) (?:is (?:the |this |my |in )*)?(?:order|item|product|parcel|package)|what (?:did i|is this|is it|have i)|who (?:is this|are you)|how much|what amount
-    |(?:kaun ?sa|konsa|kya) (?:order|item|parcel|saamaan|saman)|kitn[ae] (?:paise|ka|amount|rupay)|(?:aap )?kaun (?:ho|hai|hain|bol)|kya hai (?:ye|yeh|isme)`,
-    "(?:कौन सा|क्या) (?:ऑर्डर|सामान|पार्सल)|कितने (?:पैसे|का|रुपये)|(?:आप )?कौन (?:हो|हैं|है|बोल)",
-    "என்ன ஆர்டர்|எந்த ஆர்டர்|எவ்வளவு|யார் நீங்க|நீங்கள் யார்",
+    |(?:kaun ?sa|konsa|kya|kiska|kis cheez ka) (?:order|item|parcel|saamaan|saman)|kitn[ae] (?:pais[ae]|ka|amount|rupay)|kitn[ae] (?:rupa?ye|rs|rupees)|(?:price|amount|rate) (?:kitna|details?)|(?:order|product|item|parcel) ka naam|kya (?:manga|mangwa)ya|bill (?:ka|ki|dikhao|bhejo)|(?:aap )?k(?:au|o)n (?:ho|hai|hain|bol)|kya hai (?:ye|yeh|isme)
+    |(?:order|parcel) (?:ki |ka )?details?|details (?:bhejo|batao|do)|invoice|(?:total|exact) (?:amount|price)|order id|(?:kaun ?se|konse) product|(?:which|what) company`,
+    "(?:कौन सा|क्या|किसका|किस चीज़? का) (?:ऑर्डर|सामान|पार्सल)|कितने? (?:पैसे|का|रुपये|रुपए)|(?:दाम|कीमत|अमाउंट) (?:क्या|कितना|कितनी)|(?:आप )?कौन (?:हो|हैं|है|बोल)|(?:ऑर्डर|पार्सल) (?:की |का )?(?:डिटेल्स?|जानकारी)|कितनी रक़?क?म",
+    "என்ன ஆர்டர்|என்ன பொருள்|எந்த (?:ஆர்டர்|பொருள்|கம்பெனி|ஊர்)|எவ்வளவு|எவ்வளோ|எவ்ளோ|யார் நீங்க|நீங்கள் யார்|யாரு(?!கிட்ட)|பில் ",
   ),
   off_topic: words(
-    "cricket|match|score|ipl|weather|movie|joke|recommend|phone batao|gaana|song|election|news",
-    "मैच|क्रिकेट|मौसम|फ़ोन बताओ|फोन बताओ|गाना|चुनाव",
-    "மேட்ச்|கிரிக்கெட்|வானிலை|சினிமா|பாட்டு",
+    "cricket|match|score|ipl|weather|mausam|baarish|barish|movie|film|joke|recommend|phone batao|gaana|song|election|news|recipe|wifi|job|train",
+    "मैच|क्रिकेट|मौसम|बारिश|फिल्म|फ़िल्म|ट्रेन|फ़ोन बताओ|फोन बताओ|गाना|चुनाव",
+    "மேட்ச்|கிரிக்கெட்|வானிலை|வெதர்|சினிமா|படம்|பாட்டு",
   ),
 };
 
@@ -127,9 +134,9 @@ const NOT_RIGHT = words(
 
 const DAYS: [RegExp, DayRequest][] = [
   // Longer names first: "day after tomorrow" also contains "tomorrow".
-  [words("day after tomorrow|day after|parson?|parso|naalai marunaal", "परसों", "நாளை மறுநாள்|நாளை மறுதினம்|நாளை மறு நாள்"), { offset: 2 }],
-  [words("tomorrow|tommorow|tomorow|tommorrow|tmrw|tmr|kal|naalai|naalaikku|nalaiku", "कल", "நாளை"), { offset: 1 }],
-  [words("today|tonight|aaj|innikku|inniku", "आज", "இன்று|இன்னைக்கு"), { offset: 0 }],
+  [words("day after tomorrow|after tomorrow|day after|parson?|parso|(?:two|2) days (?:later|after)|naalai marunaal", "परसों|डे आफ्टर टुमारो", "நாளை மறுநாள்|நாளை மறுதினம்|நாளை மறு நாள்|நாளைக்கு மறுநாள்|நாளான்னைக்கு|நாளன்னைக்கு|(?:இரண்டு|ரெண்டு) நாள் கழி|டே ஆப்டர் டுமாரோ|டூ டேஸ் கழி|நாளை(?:க்கு)? கழி|டே அஃப்டர் டுமாரோ|அடுத்த நாளுக்கு அடுத்த நாள்"), { offset: 2 }],
+  [words("tomorrow|next day|agle din|tommorow|tomorow|tommorrow|tmrw|tmr|kal|naalai|naalaikku|nalaiku", "कल|टुमारो|अगले दिन", "நாளை|டுமாரோ"), { offset: 1 }],
+  [words("today|tonight|aaj|aj|innikku|inniku", "आज|टुडे", "இன்று|இன்னைக்கு|இன்னிக்கு|டுடே"), { offset: 0 }],
   [words("next week|agle (?:hafte|week)", "अगले (?:हफ्ते|हफ़्ते|सप्ताह)", "அடுத்த வாரம்"), { offset: 7 }],
   [words("sunday|sun|ravivaa?r|itvaa?r", "रविवार|इतवार", "ஞாயிறு|ஞாயிற்று"), { weekday: 0 }],
   [words("monday|mon|somvaa?r", "सोमवार", "திங்கள்|திங்கட்"), { weekday: 1 }],
@@ -141,9 +148,9 @@ const DAYS: [RegExp, DayRequest][] = [
 ];
 
 const SLOTS: [RegExp, Slot][] = [
-  [words("morning|subah|subha|savere|kaalai", "सुबह|सवेरे", "காலை"), "morning"],
-  [words("afternoon|noon|dopahar|dopaher|dophar|mathiyam", "दोपहर", "மதியம்|பிற்பகல்"), "afternoon"],
-  [words("evening|eve|tonight|night|shaam|sham|raat|maalai", "शाम|रात", "மாலை|இரவு|சாயங்கால"), "evening"],
+  [words("mornings?|mornin|mrng|(?<=(?:tomorrow|tmrw|today) )am|subah(?! se)|subha|subh|subhe|subeh|sube|sa[vw]ere|kaalai|(?:1st|first) half", "सुबह(?! से)|सवेर[ेा]|मॉर्निंग", "காலை|காலங்காத்தால|மார்னிங்"), "morning"],
+  [words("afternoon|noon|dop[ae]h[ae]r|dophar|duphar|dupehar|lunch time|lunch ke baad|mathiyam|(?:2nd|second) half|(?:after|post) lunch", "दोपहर|आफ्टरनून", "மதியம்|மத்தியான|பிற்பகல்|ஆப்டர்நூன்"), "afternoon"],
+  [words("evening|evng|eve|tonight|night|shaam|sham|shyam|raat|rat (?:ko|me|mein)|maalai", "शाम|रात|ईवनिंग|इवनिंग", "மாலை|இரவு|சாயங்கால|சாய்ந்தரம|சாய்ங்கால|சாயுங்கால|சாயந்தரம|சாயந்திரம|ஈவினிங்|நைட்|ராத்திரி"), "evening"],
 ];
 
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -151,7 +158,10 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 // "Kal main ghar pe nahi tha": here "kal" is yesterday. Skip the parts of a message about the past.
 const PAST = words("was|were|wasn'?t|yesterday|tha|thi|aaya|aya|gaya|gayi", "था|थी|थे|आया|गया|गई", "நேற்று|வந்தார்|வந்தீர்");
 const REJECTED_BEFORE = /(?:not|no|except)(?: in the| on| the)?\s+$/i; // not tomorrow
-const REJECTED_AFTER = /^\s*(?:ko |mein |me |को |में )?(?:nahi|nahin|nhi|mat|not|नहीं|मत|வேண்டாம்|முடியாது)(?![\p{L}\p{M}])/iu; // kal nahi
+const REJECTED_AFTER = /^(?:க்கு|ல)?\s*(?:ko |mein |me |को |में )?(?:nahi|nahin|nhi|mat|not|नहीं|मत|வேண்டாம்|வேணாம்|முடியாது|இல்லை|இல்ல)(?![\p{L}\p{M}])/iu; // kal nahi
+
+const DIFFERENT_WISHES: Signal[] = ["refuses_order", "wants_prepaid", "asks_human", "off_topic", "asks_order_details", "asks_discount", "abuse"];
+const LONG = 15; // words
 
 // Reads a message with word lists only: free, instant, and the text never leaves our server.
 export function readWithRules(message: string): Understanding {
@@ -166,7 +176,8 @@ export function readWithRules(message: string): Understanding {
   if (STOP_ALONE.test(plain) || has(plain, STOP_MESSAGES)) found.add("stop");
   if (/\d\s?(?:%|percent)|\d (?:rupees |rs )?(?:off|kam)(?!\w)/i.test(text)) found.add("asks_discount"); // "10% dedo"
   if (HELP_ALONE.test(plain)) found.add("asks_human");
-  if (found.has("stop")) found.delete("refuses_order"); // "don't send messages" is not about the parcel
+  // "Message nahi chahiye" is about our messages, not about the parcel.
+  if (found.has("stop")) for (const signal of ["refuses_order", "wants_order"] as const) found.delete(signal);
   // "nahi chahiye" contains "chahiye", and "don't cancel" contains "cancel": the longer phrase decides.
   if (found.has("wants_order") && found.has("refuses_order")) {
     found.delete(has(plain, NOT_CANCEL) ? "refuses_order" : "wants_order");
@@ -182,7 +193,8 @@ export function readWithRules(message: string): Understanding {
   const future = text
     .split(/[,.!?;।\n]+/)
     .filter((part) => !has(part, PAST) && !(address?.landmark && part.includes(address.landmark)) && !(address && /\d/.test(part) && !hasTime(part)))
-    .join(" , ");
+    .join(" , ")
+    .replace(/.*/s, numberWordsToDigits);
   const days = found.has("off_topic") ? [] : pick(future, DAYS);
   const slots = pick(future, SLOTS);
   const date = readDate(future);
@@ -191,6 +203,8 @@ export function readWithRules(message: string): Understanding {
   const day = date ?? (days.length === 1 ? days[0] : undefined);
   const slot = slots.length === 1 ? slots[0] : clock;
   const signals = [...found];
+  const wants = signals.filter((signal) => DIFFERENT_WISHES.includes(signal));
+  const length = plain.split(" ").length;
   return {
     signals,
     ...(day && { day }),
@@ -201,8 +215,11 @@ export function readWithRules(message: string): Understanding {
       (signals.length === 0 && !day && !slot && !address) || // nothing recognised
       (days.length > 1 && !date) || slots.length > 1 || // "kal ya parso"
       (found.has("refuses_order") && !!(day || slot)) || // "don't want it tomorrow"
+      wants.length > 1 || // "online payment karni hai, cod nahi chahiye"
       (found.has("yes") && has(plain, BUT)) ||
       (found.has("stop") && signals.length > 1),
+    // "Tomorrow, once I am back from work": the day is clear, but the time was said in words we do not know.
+    incomplete: !address && ((!!day !== !!slot && signals.length === 0 && length > 3) || length > LONG),
   };
 }
 
@@ -240,9 +257,23 @@ function hasTime(text: string): boolean {
   return pick(text, DAYS).length + pick(text, SLOTS).length > 0 || readClock(text) !== undefined;
 }
 
+// "do baje" is 2 o'clock and "ஆறு மணி" is 6 o'clock.
+const NUMBER_WORDS: [string, number][] = [
+  ["ek|एक|ஒரு|ஒன்னு", 1], ["do|दो|இரண்டு|ரெண்டு", 2], ["teen|तीन|மூன்று|மூணு", 3], ["chaa?r|चार|நான்கு|நாலு", 4],
+  ["paa?nch|पाँच|पांच|ஐந்து|அஞ்சு", 5], ["chh?e|chh?ah|छह|छः|छे|ஆறு", 6], ["saat|सात|ஏழு", 7], ["aath|आठ|எட்டு", 8],
+  ["nau|नौ|ஒன்பது", 9], ["das|दस|பத்து", 10], ["gyarah|ग्यारह|பதினொரு", 11], ["baa?rah|बारह|பன்னிரண்டு|பன்னெண்டு", 12],
+];
+
+function numberWordsToDigits(text: string): string {
+  return NUMBER_WORDS.reduce(
+    (result, [names, value]) => result.replace(new RegExp(`(?<![\\p{L}\\p{M}])(?:${names})(?=\\s*(?:baje|din|बजे|दिन|மணி|நாள்))`, "giu"), String(value)),
+    text,
+  );
+}
+
 // "26 december", "26th", "26 tareekh", "26/12", or "2 din baad".
 function readDate(text: string): DayRequest | undefined {
-  const later = text.match(/(?<!\d)(\d)\s*(?:days? (?:later|after)|din (?:baad|ke baad)|दिन (?:बाद|के बाद)|நாள் கழித்து|நாட்கள் கழித்து)/iu)
+  const later = text.match(/(?<!\d)(\d)\s*(?:days? (?:later|after)|din (?:baad|ke baad)|दिन (?:बाद|के बाद)|நாள் கழி(?:த்து|ச்சு)|நாட்கள் கழித்து)/iu)
     ?? text.match(/(?:after|in) (\d) days?/i);
   if (later) return { offset: Number(later[1]) };
 
@@ -250,18 +281,19 @@ function readDate(text: string): DayRequest | undefined {
   if (named) return { date: Number(named[1]), month: MONTHS.indexOf(named[2]!.toLowerCase()) + 1 };
   const slashed = text.match(/(?<![\d/])(\d{1,2})\/(\d{1,2})(?!\d)/);
   if (slashed) return { date: Number(slashed[1]), month: Number(slashed[2]) };
-  const alone = text.match(/(?<!\d)(\d{1,2})\s*(?:(?:st|nd|rd|th)(?![a-z])|tareekh|tarikh|taareekh|तारीख|तारीख़|ஆம் தேதி|ம் தேதி|தேதி)/iu);
+  const alone = text.match(/(?<!\d)(\d{1,2})\s*(?:(?:st|nd|rd|th)(?![a-z]| half)|tareekh|tarikh|taareekh|तारीख|तारीख़|ஆம் தேதி|ம் தேதி|தேதி)/iu);
   return alone ? { date: Number(alone[1]) } : undefined;
 }
 
 // "after 5", "11 baje", "6 pm". Without am or pm we assume delivery hours, 8 AM to 8 PM.
 function readClock(text: string): Slot | undefined {
   const match = text.match(/(?<!\d)(\d{1,2})(?::\d{2})?\s*(am|pm|baje|बजे|மணி|o'?clock|ke baad|के बाद)(?![a-z])/iu)
-    ?? text.match(/(?:after|before|around|by|at)\s+(\d{1,2})(?!\d|(?:st|nd|rd|th| days?))()/i);
+    ?? text.match(/\b(?:after|before|around|by|at)\s+(\d{1,2})(?!\d|(?:st|nd|rd|th| days?))()/i);
   if (!match) return undefined;
   let hour = Number(match[1]);
   if (hour < 1 || hour > 23) return undefined;
   const half = match[2]?.toLowerCase();
+  if (half !== "am" && half !== "pm" && (hour === 8 || hour === 9)) return undefined; // "home after 8" can be either
   if (half === "pm" ? hour < 12 : half !== "am" && hour < 8) hour += 12;
   if (hour < 12) return "morning";
   return hour < 16 ? "afternoon" : "evening";

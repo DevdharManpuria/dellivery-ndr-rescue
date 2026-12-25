@@ -110,3 +110,33 @@ test("everyday Hinglish words are not taken for English", () => {
   assert.equal(readWithRules("agar refund milega toh online pay karunga").language, "hinglish");
   assert.equal(readWithRules("free delivery doge?").language, "hinglish");
 });
+
+// Messages written by another AI that we once got wrong. See eval/.
+const learned: [string, Partial<ReturnType<typeof readWithRules>>][] = [
+  ["subh subh deliver karo kal", { day: { offset: 1 }, slot: "morning" }],
+  ["parso do baje ke baad aana", { day: { offset: 2 }, slot: "afternoon" }],
+  ["parso lunch ke baad bhej do", { day: { offset: 2 }, slot: "afternoon" }],
+  ["After tomorrow, any time afternoon works", { day: { offset: 2 }, slot: "afternoon" }],
+  ["நாளைக்கு ஆறு மணிக்கு மேல வாங்க", { day: { offset: 1 }, slot: "evening" }],
+  ["இன்னைக்கு ஈவினிங் கொண்டு வந்துடுங்க", { day: { offset: 0 }, slot: "evening" }],
+  ["aur message nahi aana chahiye", { signals: ["stop"] }],
+  ["I don't want any more updates, opt me out", { signals: ["stop"] }],
+  ["தயவுசெய்து இந்த வாட்ஸ்அப் மெசேஜ் அனுப்புறதை நிப்பாட்டுங்க", { signals: ["stop"] }],
+  ["pagal ho kya subah se pareshan kar rahe ho", { signals: ["abuse"] }], // "since morning" is not a slot
+];
+for (const [message, expected] of learned) {
+  test(`understands "${message}"`, () => {
+    const { signals, day, slot } = readWithRules(message);
+    assert.deepEqual({ signals, day, slot }, { signals: [], day: undefined, slot: undefined, ...expected });
+  });
+}
+
+test("a message we did not receive is not a STOP", () => {
+  assert.ok(!readWithRules("aapka message nahi mila, kal shaam bhej do").signals.includes("stop"));
+});
+
+test("half-understood and conflicting messages are passed to the AI", () => {
+  assert.equal(readWithRules("Tomorrow once I am back from work").incomplete, true); // a day, but the time is in other words
+  assert.equal(readWithRules("online payment karni hai, cod nahi chahiye").unsure, true); // pay online, or cancel?
+  assert.equal(readWithRules("kal shaam ko").incomplete, false);
+});

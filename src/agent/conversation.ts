@@ -6,7 +6,7 @@ import type { TmsAccounts } from "../tms/accounts.ts";
 import { type Write, writeBack } from "../tms/write-back.ts";
 import type { AiReader } from "./ai.ts";
 import { readWithRules } from "./rules.ts";
-import { type Memory, openConversation, type Order, type Outcome, takeTurn, type Turn } from "./flow.ts";
+import { type Memory, openConversation, type Order, type Outcome, questionInWords, takeTurn, type Turn } from "./flow.ts";
 import type { Language } from "./language.ts";
 import { replies } from "./replies/index.ts";
 import { type Reading, understand } from "./understand.ts";
@@ -191,17 +191,4 @@ export function toOrder(ndr: NdrRow): Order {
 // The TMS profile is empty for a third of customers, and can hold codes we do not know.
 function profileLanguage(code: string | null): Language {
   return code !== null && Object.hasOwn(replies, code) ? (code as Language) : "en";
-}
-
-// Tells the AI what we asked, without any personal data.
-function questionInWords({ asked, form }: Memory): string {
-  if (asked === "confirm") return form.sendBack ? "should we cancel the order and return the parcel?" : "is the delivery plan we described right?";
-  return {
-    when: "which day and time should we deliver?",
-    address: "what is your address?",
-    want: "do you still want this order?",
-    pay_online: "would you like to pay online instead of cash?",
-    change: "what should we change?",
-    nothing: "nothing, everything is arranged",
-  }[asked];
 }

@@ -82,6 +82,19 @@ export function remind(order: Order, before: Memory, now: Date): Turn {
   return { memory, reply: [...chat.notes, question.text].join(" ") };
 }
 
+// Tells the AI what we asked, without any personal data.
+export function questionInWords({ asked, form }: Memory): string {
+  if (asked === "confirm") return form.sendBack ? "should we cancel the order and return the parcel?" : "is the delivery plan we described right?";
+  return {
+    when: "which day and time should we deliver?",
+    address: "what is your address?",
+    want: "do you still want this order?",
+    pay_online: "would you like to pay online instead of cash?",
+    change: "what should we change?",
+    nothing: "nothing, everything is arranged",
+  }[asked];
+}
+
 // One customer message in, one reply out: fill in the form, then do or ask the next thing.
 export async function takeTurn(
   order: Order, before: Memory, message: string, reading: Understanding, tools: Tools, now: Date,
@@ -94,7 +107,8 @@ export async function takeTurn(
 
   if (memory.outcome === "opted_out") return { memory }; // never message them again, whatever they write
   if (said("stop")) return optOut(chat, tools);
-  if (said("asks_human")) return handOver(chat, "asked_for_a_person");
+  // "Tomorrow evening, call me before you come" is a booking, not a call for a person.
+  if (said("asks_human") && !reading.day && !reading.slot && !reading.address) return handOver(chat, "asked_for_a_person");
   // "Useless service! Come tomorrow evening" is still a request, so only pure anger ends the chat.
   const isRequest = reading.day || reading.slot || reading.address || said(...REQUESTS);
   if (said("abuse") && !isRequest) return closePolitely(chat);
@@ -145,7 +159,8 @@ async function fillForm(chat: Chat, message: string, reading: Understanding, too
   const { day, slot } = reading;
 
   const parts = reading.address ?? (memory.asked === "address" ? guessAddressPart(message, form.address, reading) : undefined);
-  if (said("refuses_order") && !day && !slot) form.sendBack = true;
+  // A return is the hardest to undo, so any other wish in the same message goes first.
+  if (said("refuses_order") && !day && !slot && !said("wants_prepaid")) form.sendBack = true;
   else if (day || slot || parts || said("wants_order") || said("wants_prepaid") || said("wrong_address")) delete form.sendBack;
 
   if (said("wants_prepaid")) {
@@ -279,7 +294,7 @@ function sameQuestion(chat: Chat): Question {
 function describe({ order, say, memory: { form, language } }: Chat): string[] {
   const { address, payOnline, date, slot } = form;
   const lines: string[] = [];
-  if (address) lines.push(say.detailAddress(address.line1!, address.landmark!, address.pincode!));
+  if (address) lines.push(say.detailAddress(address.line1!, address.landmark!, [address.pincode, address.city].filter(Boolean).join(" ")));
   if (payOnline) lines.push(say.detailPrepaid(rupees(order.amount)));
   if (date && slot) lines.push(say.detailTime(dayName(date, language), say.slots[slot]));
   return lines;
@@ -288,7 +303,7 @@ function describe({ order, say, memory: { form, language } }: Chat): string[] {
 function toWrites({ sendBack, address, payOnline, date, slot }: Form): Write[] {
   if (sendBack) return [{ action: "rto", body: { reason: "Customer asked for a return" } }];
   const writes: Write[] = [];
-  if (address) writes.push({ action: "address", body: { line1: address.line1!, landmark: address.landmark!, pincode: address.pincode! } });
+  if (address) writes.push({ action: "address", body: { line1: address.line1!, landmark: address.landmark!, pincode: address.pincode!, ...(address.city && { city: address.city }) } });
   if (payOnline) writes.push({ action: "payment-mode", body: { mode: "prepaid" } });
   if (date && slot) writes.push({ action: "reattempt", body: { date, slot } });
   return writes;

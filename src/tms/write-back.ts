@@ -8,7 +8,7 @@ export type Slot = "morning" | "afternoon" | "evening";
 
 export type Write =
   | { action: "reattempt"; body: { date: string; slot: Slot } }
-  | { action: "address"; body: { line1: string; landmark: string; pincode: string } }
+  | { action: "address"; body: { line1: string; landmark: string; pincode: string; city?: string } }
   | { action: "payment-mode"; body: { mode: "prepaid" } }
   | { action: "rto"; body: { reason: string } }
   | { action: "opt-out"; body: Record<string, never> };
