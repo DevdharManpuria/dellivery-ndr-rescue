@@ -158,3 +158,12 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Time zone:** the server runs on UTC, and India is 5:30 ahead. Without the shift, "kal" would be wrong every night between midnight and 5:30 AM.
 - **Pincodes:** each one is looked up once and remembered, which saves TMS calls.
 - **Look at:** `src/agent/delivery.ts`, `test/delivery.test.ts`
+
+## 16. The agent's words
+
+- **What:** every sentence the agent can send, in English, Hinglish, Hindi and Tamil.
+- **Why we write them ourselves:** if an AI wrote the replies, it could one day promise a refund. Ours cannot.
+- **Same list in every language:** the type check fails if one language misses a sentence.
+- **Full dates, never "tomorrow":** the customer may read the message a day later.
+- **Can go wrong:** the Hindi and Tamil have not been checked by a native speaker yet.
+- **Look at:** `src/agent/replies/`, `test/replies.test.ts`
