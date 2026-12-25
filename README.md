@@ -32,3 +32,13 @@ npm run dev            # http://localhost:3000/healthz
 npm test
 npm run typecheck
 ```
+
+## Measure the agent
+
+```
+npm run eval              # all sets, with AI when keys are set
+npm run eval -- --rules   # without AI, takes seconds
+npm run eval -- --show    # also prints every chat that went wrong
+```
+
+It plays customers through the full conversation on a fake TMS and checks what was written. The client's 300 samples are private, so without `pack/` it only plays the messages in `eval/`. Results are in [docs/build-log.md](docs/build-log.md), step 23.

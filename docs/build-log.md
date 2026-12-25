@@ -232,3 +232,27 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Also fixed:** if the TMS was down and later refuses a booking we had noted, the ops desk is told.
 - **Our assumption:** 60 minutes and the night hours. The client only said "one reminder".
 - **Look at:** `src/agent/follow-up.ts`, `test/follow-up.test.ts`
+
+## 23. Measuring the agent on harder messages
+
+- **Why:** the client's 300 samples are simple, and we got all of them right. That told us nothing about real customers.
+- **What:** `npm run eval` plays customers through the full conversation, on a fake TMS, and checks what was written.
+- **Harder messages:** 954 written by other AI models, in 4 sets, with slang, typos and mixed languages. A few obscene or broken ones were removed.
+- **Two scores:** "right", and "wrong write". Asking again is a small problem. Writing the wrong thing to the TMS is a big one.
+- **The score that counts is the first look at a new set,** before fixing anything for it:
+
+| Set | First look | Wrong writes | After fixes |
+| --- | --- | --- | --- |
+| 1 | 67% | 15 of 195 | 98% |
+| 2 | 79% | 2 of 260 | 98% |
+| 3 | 79% | 11 of 260 | 98% |
+| 4 | 91% | 7 of 260 | 97% |
+
+- **So for a customer we have never seen, expect about 9 in 10,** not 98%.
+- **Some misses were unfair labels,** such as "Near SBI ATM" against "SBI ATM". The check now treats those as the same, which is part of the later gains.
+- **What we learned:** addresses without commas, a story before the address, spoken times ("lunch ke baad"), English words in Tamil script.
+- **AI use:** about 1 message in 9 of the hard ones. None of the client's samples need it.
+- **When all free AI models are busy:** wait up to 10 seconds, then go on without AI.
+- **Cost at list prices:** about ₹0.76 per saved shipment, nearly all of it WhatsApp fees. AI is under 1% of it. The client's limit is ₹10. Real use costs more, because some customers never answer.
+- **Limits:** AI-written messages are not real customers, and no native speaker has checked the Tamil. Off-topic messages are the weakest, at 81%.
+- **Look at:** `eval/run.ts`, `src/cost.ts`, `src/agent/ai.ts`, `test/ai.test.ts`

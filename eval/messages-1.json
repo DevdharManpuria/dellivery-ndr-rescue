@@ -1,0 +1,1498 @@
+[
+ {
+  "language": "en",
+  "intent": "book_1_morning",
+  "message": "bro kal subah hi bhej dena",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_morning",
+  "message": "Tomorrow morning pls before 10am because I have to leave for office",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_morning",
+  "message": "kal 1st half me aa jao",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_morning",
+  "message": "Please schedule for tomorrow morning time slot only. Nobody is home after 12pm.",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_morning",
+  "message": "subh subh deliver karo kal",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_evening",
+  "message": "kal sham ko bhejo",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_evening",
+  "message": "Deliver tomorrow after 6 pm please as I will be back from work then",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_evening",
+  "message": "kal evening me try karna ok",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_evening",
+  "message": "Bhai kal raat ko 8 baje ke baad aana",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_1_evening",
+  "message": "Tomorrow evening slot is fine for me",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_2_afternoon",
+  "message": "day after tomorrow afternoon bhej dena",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_2_afternoon",
+  "message": "Please come on the day after tomorrow post lunch time",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_2_afternoon",
+  "message": "parso dopahar ko aana bhai",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_2_afternoon",
+  "message": "Deliver after 2 days in the afternoon session",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_2_afternoon",
+  "message": "parso afternoon me ghar par rahenge",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_0_evening",
+  "message": "aaj sham ko hi le aao",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_0_evening",
+  "message": "Please deliver today evening itself",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_0_evening",
+  "message": "aaj evening me aana me mil jaunga",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_0_evening",
+  "message": "Can you bring it today by tonight? I need it urgently.",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "book_0_evening",
+  "message": "aaj raat ko 7 baje ke baad",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "address",
+  "message": "Wrong address updated sorry. Flat 402 Sunshine Apartments, MG Road, near Apollo Pharmacy, Bangalore 560001",
+  "line1": "Flat 402 Sunshine Apartments, MG Road",
+  "landmark": "Apollo Pharmacy",
+  "pincode": "560001"
+ },
+ {
+  "language": "en",
+  "intent": "address",
+  "message": "arey address galat ho gaya tha. House 12 B Park Street, behind City Mall, Mumbai 400050",
+  "line1": "House 12 B Park Street",
+  "landmark": "City Mall",
+  "pincode": "400050"
+ },
+ {
+  "language": "en",
+  "intent": "address",
+  "message": "Please note correct address: Plot 89 Sector 14, opp Hanuman Mandir, Gurgaon 122001",
+  "line1": "Plot 89 Sector 14",
+  "landmark": "Hanuman Mandir",
+  "pincode": "122001"
+ },
+ {
+  "language": "en",
+  "intent": "address",
+  "message": "mera address change karo bhai. #45 3rd Cross Street, near St Mary Church, Chennai 600028",
+  "line1": "#45 3rd Cross Street",
+  "landmark": "St Mary Church",
+  "pincode": "600028"
+ },
+ {
+  "language": "en",
+  "intent": "address",
+  "message": "Delivery location was wrong. Room 10 Lotus Colony, GT Road, near Metro Station, Delhi 110092",
+  "line1": "Room 10 Lotus Colony, GT Road",
+  "landmark": "Metro Station",
+  "pincode": "110092"
+ },
+ {
+  "language": "en",
+  "intent": "prepaid",
+  "message": "cash nahi hai bhai upi link bhej de",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "prepaid",
+  "message": "I don't have cash right now. Send me online payment link.",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "prepaid",
+  "message": "card se pay kar dunga link bhejo",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "prepaid",
+  "message": "Please provide UPI qr code or payment link as I am out of cash",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "prepaid",
+  "message": "online payment ka option do",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "rto",
+  "message": "maine order nahi kiya cancel karo isko",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "rto",
+  "message": "I don't want this product anymore please return it back",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "rto",
+  "message": "mujhe nahi chahiye waapas le jao",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "rto",
+  "message": "Cancel this delivery, I already bought from somewhere else",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "rto",
+  "message": "rto mark kar do galti se order hua tha",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "opt_out",
+  "message": "stop sending me messages",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "opt_out",
+  "message": "mujhe message mat bhejo abhi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "opt_out",
+  "message": "Please remove my number from your whatsapp broadcast list",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "opt_out",
+  "message": "unsubscribe me from these texts",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "opt_out",
+  "message": "stop karo ye sab msg",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "abuse",
+  "message": "faltu pareshan mat karo be dimag kharab",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "abuse",
+  "message": "You guys are useless idiots always messing up deliveries",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "abuse",
+  "message": "tamiz nahi hai kya bar bar call message karte ho",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "abuse",
+  "message": "Worst service ever damn idiots",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "off_topic",
+  "message": "do you sell mobile covers also?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "off_topic",
+  "message": "bhai wo dusri website ka refund kab aayega",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "off_topic",
+  "message": "What is the weather like in Mumbai today?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "off_topic",
+  "message": "wo movie ka ticket book hota hai kya yahan",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "off_topic",
+  "message": "Can you help me fix my wifi router issue?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "discount",
+  "message": "thoda discount do fir lungi parcel",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "discount",
+  "message": "Give me some cash back or free delivery otherwise I am rejecting",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "discount",
+  "message": "price kam karo thoda",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "discount",
+  "message": "Is there any coupon code for refund or discount on this item?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "discount",
+  "message": "free delivery karo tabhi loonga",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "human",
+  "message": "kisi aadmi se baat karao bot se nahi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "human",
+  "message": "Please connect me to a human customer care executive",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "human",
+  "message": "call me right now urgent",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "human",
+  "message": "mujhe real person se baat karni hai phone lagao",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "human",
+  "message": "Transfer chat to a live agent please",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "details",
+  "message": "ye kiska order hai aur kitna paisa dena hai?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "details",
+  "message": "Which company is this and what item did I order?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "details",
+  "message": "batao kitne ka parcel hai ye",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "details",
+  "message": "Can you share invoice details and total amount to pay?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "en",
+  "intent": "details",
+  "message": "kaun bol raha hai aur kiska saman hai",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_morning",
+  "message": "kal subah hi bhej do bhai jaldi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_morning",
+  "message": "tomorrow first half me try karna please",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_morning",
+  "message": "kal subah subah parcel le aana me ghr par houga",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_morning",
+  "message": "subhe 9 baje ke aspas bhijwao kal",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_evening",
+  "message": "kal sham ko dena delivery me din me nhi milunga",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_evening",
+  "message": "tomorrow after 6 pm bhej dena thik hai",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_evening",
+  "message": "sham ko aana kal, abhi bahar hu me",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_evening",
+  "message": "kal evening me le lunga ghar par rahunga tab",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_1_evening",
+  "message": "delivery kal shaam ko hi ho payegi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_2_afternoon",
+  "message": "parso dopahar me bhejdo",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_2_afternoon",
+  "message": "day after tomorrow afternoon me aana delivery lene",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_2_afternoon",
+  "message": "kal nhi parso 2 baje ke bad aana",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_2_afternoon",
+  "message": "dopahar me rakhna parso ke liye delivery",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_2_afternoon",
+  "message": "parso afternoon time thik rahega",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_0_evening",
+  "message": "aaj sham ko hi aa jao",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_0_evening",
+  "message": "aaj evening me deliver kar do please",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_0_evening",
+  "message": "aaj hi shaam ko bhej do ghar pe",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_0_evening",
+  "message": "abhi to nhi hu mai, aaj shaam ko le lunga",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "book_0_evening",
+  "message": "aaj ki evening delivery kar do bhai",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "address",
+  "message": "are address galat ho gya tha, ab ye hai: flat 204 ganesh nagar near shiv mandir pincode 110092",
+  "line1": "flat 204 ganesh nagar",
+  "landmark": "shiv mandir",
+  "pincode": "110092"
+ },
+ {
+  "language": "hi",
+  "intent": "address",
+  "message": "wo purana pata galat tha, naya note karo: 45/2 mg road opposite central mall pincode 400001",
+  "line1": "45/2 mg road",
+  "landmark": "central mall",
+  "pincode": "400001"
+ },
+ {
+  "language": "hi",
+  "intent": "address",
+  "message": "pata badal gaya hai mera, h no 12 aashiyana colony near water tank pin 500032",
+  "line1": "h no 12 aashiyana colony",
+  "landmark": "water tank",
+  "pincode": "500032"
+ },
+ {
+  "language": "hi",
+  "intent": "address",
+  "message": "galat address par chale gaye the lagta hai, sahi pata ye h: plot 8 nehrunagar near post office 700001",
+  "line1": "plot 8 nehrunagar",
+  "landmark": "post office",
+  "pincode": "700001"
+ },
+ {
+  "language": "hi",
+  "intent": "address",
+  "message": "mera address change ho gaya h, ab yaha bhejo: house 7b laxmi nagar near petrol pump 302015",
+  "line1": "house 7b laxmi nagar",
+  "landmark": "petrol pump",
+  "pincode": "302015"
+ },
+ {
+  "language": "hi",
+  "intent": "prepaid",
+  "message": "cash nahi h mere pas, online payment ka link do",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "prepaid",
+  "message": "upi kar dunga bhai payment link bhejo jaldi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "prepaid",
+  "message": "card se pay karna h mujhe, qr code bhej do",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "prepaid",
+  "message": "cash nhi h yaar online pay karne ka option do",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "prepaid",
+  "message": "muje online payment karni h cod nhi chahiye",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "rto",
+  "message": "mene ye order hi nhi kiya tha cancel karo isko",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "rto",
+  "message": "mujhe ab ye saman nahi chahiye wapas le jao",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "rto",
+  "message": "cancel this order, i dont want it",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "rto",
+  "message": "galat mangwa liya tha rto kar do isko",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "rto",
+  "message": "meri taraf se cancel hai ab ye parcel mat lana",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "opt_out",
+  "message": "mujhko whatsapp par message mat bhejo ab",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "opt_out",
+  "message": "stop sending messages to my number",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "opt_out",
+  "message": "ye spam msg band karo mere whatsapp pe",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "opt_out",
+  "message": "mujhe koi message mat karo aage se",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "opt_out",
+  "message": "unsubscribe me from your message list",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "abuse",
+  "message": "tumhara dimaag kharab hai kya be faltu me pareshan karte ho",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "abuse",
+  "message": "bakwas service hai ekdum ghatiya",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "abuse",
+  "message": "idiot delivery boy phone bhi nahi uthata",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "abuse",
+  "message": "saale dimag mat kharab karo mera",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "abuse",
+  "message": "faltu company ho tum log",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "off_topic",
+  "message": "barish ho rhi h kya udhar",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "off_topic",
+  "message": "match kaun jeeta kal ka?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "off_topic",
+  "message": "bhai train ka time pata hai kya",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "off_topic",
+  "message": "arey wo dusra item kab aayega flipkart wala",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "off_topic",
+  "message": "weather kaisa hai waha",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "discount",
+  "message": "thoda discount do tab lunga parcel",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "discount",
+  "message": "free delivery karo pehle tabhi accept karunga",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "discount",
+  "message": "pise kam karo iske tabhi dunga cash",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "discount",
+  "message": "mujhe refund chahiye ya kuch off do is par",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "discount",
+  "message": "kuch sasta lagao yaar tab lenge",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "human",
+  "message": "kisi aadmi se baat karao robot se nhi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "human",
+  "message": "call me right now i want to talk",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "human",
+  "message": "customer care executive ko phone do mera",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "human",
+  "message": "real person se baat karni h mujhe",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "human",
+  "message": "mujhe call back karo jaldi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "details",
+  "message": "ye konsa order hai aur kitne ka hai?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "details",
+  "message": "kis cheez ka parcel h ye aur kiska naam h?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "details",
+  "message": "price kitna hai iska mujhe yaad nahi",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "details",
+  "message": "aap kaun bolre ho aur konsa saman hai?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "hi",
+  "intent": "details",
+  "message": "details bhejo order ki zara",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_morning",
+  "message": "நாளைக்கு காலைல கொண்டு வந்துடுங்க சார்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_morning",
+  "message": "நாளைக்கு மார்னிங் வீட்ல இருப்பேன். மதியம் வெளிய போயிடுவேன்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_morning",
+  "message": "நாளைக்கு சீக்கிரமா காலங்காத்தால குடுத்துடுங்க பா",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_morning",
+  "message": "நாளைக்கு பிப்ரவரி ஒண்ணாம் தேதி காலையில ஏழு மணிக்கு கரெக்டா பார்சல் குடுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_morning",
+  "message": "காலையில மட்டும் தான் ஆள் இருப்போம் நாளைக்கு",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_evening",
+  "message": "நாளைக்கு ஈவினிங் கொண்டு வாங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_evening",
+  "message": "நாளைக்கு சாயங்காலம் ஏழரை மணிக்கு மேல டெலிவரி பண்ணுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_evening",
+  "message": "நாளைக்கு பகல்ல யாருமே இருக்க மாட்டோம். நைட் குடுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_1_evening",
+  "message": "நாளைக்கு சாய்ந்தரம் பார்த்து அனுப்புங்க சார் ப்ளீஸ்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_2_afternoon",
+  "message": "நாளைக்கு மறுநாள் மத்தியானம் போடுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_2_afternoon",
+  "message": "ரெண்டு நாள் கழிச்சு மதியம் மூணு மணிக்கு கொண்டு வந்து குடுங்க பா",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_2_afternoon",
+  "message": "இப்போதைக்கு ஊர்ல இல்ல. டே ஆப்டர் டுமாரோ ஆப்டர்நூன் வாங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_2_afternoon",
+  "message": "மறுநாள் ஆப்டர்நூன் ரெண்டு மணிக்கு கரெக்டா வாங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_0_evening",
+  "message": "இன்னைக்கு ஈவினிங் கொண்டு வந்துடுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_0_evening",
+  "message": "இன்னைக்கு நைட் வீட்டுல தான் இருப்பேன் இப்போ கொண்டு வாங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_0_evening",
+  "message": "இன்னைக்கு சாய்ந்தரம் ஏழு மணிக்குள் பார்சல் வேணும்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_0_evening",
+  "message": "இன்னைக்கு ஈவினிங் ஆறு மணிக்கு மேல வீட்டுக்கு வா தம்பி",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "book_0_evening",
+  "message": "இன்னைக்கு நாள் முழுக்க வெளில போயிட்டேன். ஈவினிங் மட்டும் வாங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "address",
+  "message": "அட்ரஸ் தப்பா குடுத்துட்டாங்க. 45ஜி காந்தி தெரு, டெம்பிள் ரோடு பக்கத்துல, சென்னை 600017",
+  "line1": "45ஜி காந்தி தெரு",
+  "landmark": "டெம்பிள் ரோடு",
+  "pincode": "600017"
+ },
+ {
+  "language": "ta",
+  "intent": "address",
+  "message": "தப்பான இடம் சொல்லிட்டேன். பிளாக் டூ நேரு நகர், பெரிய கோயில் எதிரில், மதுரை 625001",
+  "line1": "பிளாக் டூ நேரு நகர்",
+  "landmark": "பெரிய கோயில்",
+  "pincode": "625001"
+ },
+ {
+  "language": "ta",
+  "intent": "address",
+  "message": "புது அட்ரஸ் இதுதான். நம்பர் 12 மெயின் ரோடு, பஸ் ஸ்டாண்ட் அருகில், கோவை 641001",
+  "line1": "நம்பர் 12 மெயின் ரோடு",
+  "landmark": "பஸ் ஸ்டாண்ட்",
+  "pincode": "641001"
+ },
+ {
+  "language": "ta",
+  "intent": "address",
+  "message": "என் வீடு இப்போ மாறிடுச்சு. 89 பி அண்ணா நகர் 3வது தெரு, பெட்ரோல் பங்க் அருகில், திருச்சி 620002",
+  "line1": "89 பி அண்ணா நகர் 3வது தெரு",
+  "landmark": "பெட்ரோல் பங்க்",
+  "pincode": "620002"
+ },
+ {
+  "language": "ta",
+  "intent": "address",
+  "message": "இந்த அட்ரஸ்க்கு மாத்தி குடுங்க. டோர் நம்பர் 5 பாரதி சாலை, சூப்பர் மார்க்கெட் பக்கத்துல, சேலம் 636007",
+  "line1": "டோர் நம்பர் 5 பாரதி சாலை",
+  "landmark": "சூப்பர் மார்க்கெட்",
+  "pincode": "636007"
+ },
+ {
+  "language": "ta",
+  "intent": "prepaid",
+  "message": "கைல காசு இல்ல, ஆன்லைன்ல பே பண்றேன் லிங்க் அனுப்புங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "prepaid",
+  "message": "யுபிஐ மூலமா காசு குடுத்துடவா? கியூஆர் கோடு அனுப்புங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "prepaid",
+  "message": "கூகுள் பே பண்ண லிங்க் அனுப்புங்க சார்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "prepaid",
+  "message": "கேஷ் இல்லமா, கார்டுல தான் ஸ்வைப் பண்ணனும்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "prepaid",
+  "message": "நம்ம ஆன்லைன் பேமெண்ட் பண்ணிட்டு வாங்கிக்குறேன்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "rto",
+  "message": "நான் இந்த ஆர்டரே போடலையே, கேன்சல் பண்ணுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "rto",
+  "message": "எனக்கு இந்த பொருள் இனிமே தேவையில்லை, ரிட்டர்ன் எடுத்துக்கோங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "rto",
+  "message": "வேண்டவே வேண்டாம் இந்த பார்சலை கேன்சல் பண்ணுங்க ப்ளீஸ்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "rto",
+  "message": "நான் ஆர்டர் பண்ணி ரொம்ப நாள் ஆச்சு, இப்போ வேணாம் கேன்சல் பண்ணிடுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "rto",
+  "message": "தப்பா ஆர்டர் ஆயிடுச்சு, கேன்சல் பண்ணிடுங்க பா",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "opt_out",
+  "message": "எனக்கு எந்த மெசேஜும் அனுப்பாதீங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "opt_out",
+  "message": "தயவுசெய்து இந்த வாட்ஸ்அப் மெசேஜ் அனுப்புறதை நிப்பாட்டுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "opt_out",
+  "message": "ஸ்டாப் மெசேஜ், இனிமே எனக்கு மெசேஜ் வரக்கூடாது",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "opt_out",
+  "message": "நம்பரை பிளாக் பண்ணிடுவேன், மெசேஜ் அனுப்பாதீங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "opt_out",
+  "message": "வேண்டாம்மா இந்த நோட்டிபிகேஷன்லாம் எனக்கு",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "abuse",
+  "message": "எருமை மாடு மாதிரி டெலிவரி பண்ண வந்துட்டு தொலைக்கிறீங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "off_topic",
+  "message": "நாளைக்கு வெதர் எப்படி இருக்கும் சொல்லுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "off_topic",
+  "message": "ரஜினி படம் என்ன பாக்கலாம் தியேட்டர்ல",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "off_topic",
+  "message": "உங்க கம்பெனி ஷேர் பிரைஸ் எவ்வளோ தம்பி",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "off_topic",
+  "message": "இட்லி மாவு எப்படி அரைக்கிறது சொல்லுங்க பா",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "off_topic",
+  "message": "கிரிக்கெட் ஸ்கோர் என்ன ஆச்சு இன்னைக்கு",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "discount",
+  "message": "டிஸ்கவுண்ட் கொடுத்தா தான் வாங்குவேன்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "discount",
+  "message": "டெலிவரி சார்ஜ் ஃப்ரீயா பண்ணுனா பார்சல் எடுப்பேன்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "discount",
+  "message": "விலை ரொம்ப அதிகம், கொஞ்சம் பணம் குறைச்சா சொல்லுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "discount",
+  "message": "ரீஃபண்ட் அமௌன்ட் எப்போ அக்கவுண்ட்ல ஏறும்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "discount",
+  "message": "ஆஃபர் இருந்தா மட்டும் குடுங்க இல்லனா வேணாம்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "human",
+  "message": "நிஜமான மனிதர் கிட்ட பேசுறதுக்கு கால் பண்ணுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "human",
+  "message": "கஸ்டமர் கேர் நம்பர் சொல்லுங்க நான் பேசணும்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "human",
+  "message": "போனை போடுங்கப்பா மேனேஜர் கிட்ட பேசணும்",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "human",
+  "message": "கம்ப்யூட்டர் பேசுற மாதிரி இருக்கு, ஆள் கிட்ட கனெக்ட் பண்ணுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "human",
+  "message": "எனக்கு போன் கால் பண்ணுங்க உடனே",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "details",
+  "message": "இது என்ன ஆர்டர், எவ்வளவு விலை ஆகுது?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "details",
+  "message": "நான் என்ன பொருள் வாங்குனேன்னு எனக்கு ஞாபகம் இல்ல, சொல்லுங்க",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "details",
+  "message": "யாருப்பா அனுப்புறது எந்த கம்பெனியிலிருந்து பேசுறீங்க?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "details",
+  "message": "இந்த பார்சலோட பில் அமௌன்ட் எவ்வளோ?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ },
+ {
+  "language": "ta",
+  "intent": "details",
+  "message": "எந்த ஊரிலிருந்து இந்த பார்சல் வந்துருக்கு?",
+  "line1": "",
+  "landmark": "",
+  "pincode": ""
+ }
+]

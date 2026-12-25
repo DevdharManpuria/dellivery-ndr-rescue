@@ -14,3 +14,6 @@ pack/
 private/
 
 *.log
+
+# Answers the eval already paid for
+eval/.ai-cache.json
