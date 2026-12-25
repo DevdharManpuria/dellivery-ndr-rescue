@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Dellivery NDR Rescue</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Play a customer whose delivery failed, and let the agent fix it over chat.">
+  <meta name="theme-color" content="#1d5450">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/start.js"></script>
+</head>
+<body class="door start">
+  <main>
+    <section class="intro">
+      <h1>Be the customer for a minute</h1>
+      <p>A delivery just failed. Fill in the card, and our agent will message you to fix it. Reply in English, Hindi, Hinglish or Tamil.</p>
+    </section>
+
+    <div class="hanger">
+      <span class="knob"></span>
+      <form class="card" id="card">
+        <p class="card-brand">Dellivery</p>
+        <h2>Sorry, we missed you</h2>
+
+        <fieldset>
+          <legend>What went wrong?</legend>
+          <label><input type="radio" name="reason" value="CUSTOMER_NOT_REACHABLE" checked> Nobody answered</label>
+          <label><input type="radio" name="reason" value="ADDRESS_ISSUE"> We could not find the address</label>
+          <label><input type="radio" name="reason" value="COD_NOT_READY"> The cash was not ready</label>
+          <label><input type="radio" name="reason" value="FUTURE_DELIVERY_REQUESTED"> You asked us to come another day</label>
+          <label><input type="radio" name="reason" value="CUSTOMER_REFUSED"> You did not take the parcel</label>
+        </fieldset>
+
+        <fieldset class="languages">
+          <legend>Which language should we write in?</legend>
+          <label><input type="radio" name="language" value="en" checked> English</label>
+          <label><input type="radio" name="language" value="hinglish"> Hinglish</label>
+          <label lang="hi"><input type="radio" name="language" value="hi"> हिन्दी</label>
+          <label lang="ta"><input type="radio" name="language" value="ta"> தமிழ்</label>
+        </fieldset>
+
+        <button class="main-button">Open the chat</button>
+        <p class="problem" role="alert"></p>
+      </form>
+    </div>
+
+    <p class="fine-print">This makes a practice order in the Dellivery test system. No real parcel, payment or phone is involved.</p>
+  </main>
+</body>
+</html>

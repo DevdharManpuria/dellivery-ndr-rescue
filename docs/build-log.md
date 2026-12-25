@@ -256,3 +256,18 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Cost at list prices:** about ₹0.76 per saved shipment, nearly all of it WhatsApp fees. AI is under 1% of it. The client's limit is ₹10. Real use costs more, because some customers never answer.
 - **Limits:** AI-written messages are not real customers, and no native speaker has checked the Tamil. Off-topic messages are the weakest, at 81%.
 - **Look at:** `eval/run.ts`, `src/cost.ts`, `src/agent/ai.ts`, `test/ai.test.ts`
+
+## 24. The chat page
+
+- **What:** a start page and a WhatsApp-style chat, for phones and computers.
+- **Start page:** looks like a "sorry, we missed you" card on a door. You tick why the delivery failed and a language. This makes a practice order in the TMS.
+- **No framework:** HTML, CSS and two small TypeScript files. Node removes the types when the server starts, so there is no build step.
+- **The server decides everything.** The page only shows and sends messages. Buttons come from the server too.
+- **Buttons under the question:** days, times, yes and no. Quicker for the customer, and no AI is needed to read them.
+- **Bad connection:** every message has its own id. "Not sent. Try again" sends the same id, so the server saves and answers it once. Same idea as the idempotency key for the TMS.
+- **New messages:** the page asks every 3 seconds, and stops when nobody is looking at it. Simpler than a permanent connection.
+- **Privacy:** the link holds a long random id, search engines are told to stay away, and a real customer's address is never on the page.
+- **Practice orders all share one phone number,** so a STOP there does not count for other orders. At most 6 new ones a minute.
+- **Font:** Anek, drawn for Latin, Hindi and Tamil together, on our own server. We cut the Hindi file from 726 KB to 221 KB. It loads only when needed.
+- **Tested:** cut the connection halfway, a 320 pixel wide screen, very long words, HTML typed as a message.
+- **Look at:** `web/chat.ts`, `src/chat-api.ts`, `src/demo.ts`, `quickReplies` in `src/agent/flow.ts`, `test/chat-api.test.ts`

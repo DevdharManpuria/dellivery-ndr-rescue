@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Chat with Dellivery</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1d5450">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script type="module" src="/assets/chat.js"></script>
+</head>
+<body class="door chatting">
+  <!-- Only shown for practice orders. On a phone it opens from the button in the header. -->
+  <aside class="hanger" id="order" popover hidden>
+    <span class="knob"></span>
+    <div class="card">
+      <p class="card-brand">Dellivery</p>
+      <h2>You are playing <span data-order="name"></span></h2>
+      <dl>
+        <div><dt>Parcel</dt><dd data-order="item"></dd></div>
+        <div><dt>To pay in cash</dt><dd data-order="amount"></dd></div>
+        <div><dt>Address we have</dt><dd data-order="address"></dd></div>
+      </dl>
+      <h3>Tap one to put it in the message box</h3>
+      <ul class="tries"></ul>
+      <a class="again" href="/">Fill in a new card</a>
+    </div>
+  </aside>
+
+  <main class="chat">
+    <header>
+      <img src="/assets/icon.svg" alt="" width="40" height="40">
+      <div>
+        <h1>Dellivery</h1>
+        <p class="about"></p>
+      </div>
+      <button class="order-button" popovertarget="order" hidden>Order card</button>
+    </header>
+
+    <ol class="messages" role="log" aria-label="Messages"></ol>
+
+    <div class="reply">
+      <div class="buttons" aria-label="Quick answers"></div>
+      <p class="problem" role="alert"></p>
+      <form class="composer">
+        <label class="visually-hidden" for="text">Your message</label>
+        <textarea id="text" name="text" rows="1" maxlength="2000" placeholder="Message" enterkeyhint="send" autocomplete="off"></textarea>
+        <button aria-label="Send message">
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 20.5 21.5 12 3.5 3.5l2.4 7 8.1 1.5-8.1 1.5z" fill="currentColor"/></svg>
+        </button>
+      </form>
+    </div>
+  </main>
+</body>
+</html>

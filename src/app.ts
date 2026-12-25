@@ -5,7 +5,7 @@ import { evalHooks } from "./eval-hooks.ts";
 import { onError } from "./http.ts";
 import { contactNewCustomers } from "./agent/follow-up.ts";
 import { receiveNdr } from "./ndr-feed.ts";
-
+import { pages, safeHeaders } from "./pages.ts";
 import { logError } from "./pii.ts";
 
 interface Parts {
@@ -18,6 +18,7 @@ interface Parts {
 export function createApp({ services, webhookPath, hasEvalHooks = false }: Parts) {
   const app = express();
   app.disable("x-powered-by");
+  app.use(safeHeaders);
   app.use(express.json());
 
   // The host calls this to check the service is alive. The version shows which commit is live.
@@ -36,6 +37,7 @@ export function createApp({ services, webhookPath, hasEvalHooks = false }: Parts
 
   if (hasEvalHooks) app.use("/api/eval", evalHooks(services));
   app.use("/api", chatApi(services));
+  app.use(pages());
   app.use(onError);
 
   return app;

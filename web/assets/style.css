@@ -1,0 +1,391 @@
+/* The look comes from a missed-delivery card: blue ink on a pink carbon copy, hanging on a painted door.
+   Font: Anek, one family drawn for Latin, Devanagari and Tamil together. Each file loads only when needed.
+   The three must have the same weight and stretch, or the browser picks one file and ignores the others. */
+@font-face {
+  font-family: Anek; src: url(fonts/anek-latin.woff2) format("woff2"); font-display: swap;
+  font-weight: 400 800; font-stretch: 75% 125%;
+  unicode-range: U+0020-007E, U+00A0-00FF, U+2013-2014, U+2018-2019, U+201C-201D, U+2022, U+2026, U+20B9, U+2212;
+}
+@font-face {
+  font-family: Anek; src: url(fonts/anek-devanagari.woff2) format("woff2"); font-display: swap;
+  font-weight: 400 800; font-stretch: 75% 125%;
+  unicode-range: U+0900-097F, U+200C-200D, U+25CC;
+}
+@font-face {
+  font-family: Anek; src: url(fonts/anek-tamil.woff2) format("woff2"); font-display: swap;
+  font-weight: 400 800; font-stretch: 75% 125%;
+  unicode-range: U+0964-0965, U+0B82-0BFA, U+200C-200D, U+25CC;
+}
+
+:root {
+  --door: #1d5450;
+  --door-dark: #123b38;
+  --door-light: #2f6f69;
+  --card: #f6cfd4;
+  --card-light: #fce6e8;
+  --ink: #22388c;
+  --text: #1b2340;
+  --quiet: #5a6472;
+  --wall: #e3ebe8; /* behind the messages: the door in daylight */
+  --brass: #cda349;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  min-height: 100%;
+  font: 400 1.0625rem/1.45 Anek, system-ui, sans-serif;
+  color: var(--text);
+}
+button, textarea { font: inherit; color: inherit; }
+button {
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- The door */
+
+.door { background: var(--door); }
+
+/* ---- The card on the door knob */
+
+.hanger {
+  --hole: 5.5rem; /* the middle of the hole, from the top of the card */
+  position: relative;
+  width: min(100%, 25rem);
+  filter: drop-shadow(0 1px 1px rgb(8 32 30 / 0.45)) drop-shadow(0 18px 22px rgb(8 32 30 / 0.35));
+  transform-origin: 50% var(--hole);
+}
+.knob {
+  position: absolute;
+  left: 50%;
+  top: var(--hole);
+  width: 5rem;
+  height: 5rem;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #f3dc9c 0 6%, #dcb65e 24%, var(--brass) 48%, #9a7527 86%, #7d5d1c);
+}
+.card {
+  padding: calc(var(--hole) + 4.4rem) 1.75rem 1.75rem;
+  border-radius: 1.25rem;
+  background: var(--card);
+  color: var(--ink);
+  mask: radial-gradient(circle at 50% var(--hole), transparent 3.1rem, #000 calc(3.1rem + 1px));
+}
+.card-brand { font-weight: 600; font-size: 1rem; }
+.card h2 {
+  font-size: 2.25rem;
+  line-height: 1;
+  font-weight: 750;
+  font-stretch: 78%;
+  text-wrap: balance;
+}
+.card h3, .card legend { padding: 0; font-size: 1rem; font-weight: 600; line-height: 1.3; }
+
+/* ---- The start page */
+
+.start main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25rem;
+  grid-template-rows: 1fr auto;
+  gap: 1.5rem clamp(2rem, 7vw, 7rem);
+  max-width: 72rem;
+  min-height: 100svh;
+  margin: auto;
+  padding: 2.5rem clamp(1.25rem, 5vw, 4rem);
+}
+.start .intro { align-self: end; color: #fff; }
+.start h1 {
+  max-width: 9ch;
+  font-size: clamp(3rem, 7.2vw, 6rem);
+  line-height: 0.9;
+  font-weight: 700;
+  font-stretch: 88%;
+  letter-spacing: -0.015em;
+}
+.start .intro p { max-width: 34rem; margin-top: 1.5rem; font-size: 1.25rem; line-height: 1.4; }
+.start .fine-print { max-width: 34rem; color: #cfe0dc; font-size: 1rem; }
+.start .hanger { grid-column: 2; grid-row: 1 / 3; align-self: center; animation: hang 1.3s var(--ease-out); }
+
+/* Someone just hung the card: it swings once and stays still. */
+@keyframes hang {
+  0% { rotate: 7deg; }
+  30% { rotate: -4deg; }
+  55% { rotate: 2deg; }
+  78% { rotate: -0.8deg; }
+  100% { rotate: 0deg; }
+}
+
+.card fieldset { min-width: 0; margin-top: 1.25rem; padding: 0; border: 0; }
+.card label {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.6rem;
+  border-bottom: 1px solid rgb(34 56 140 / 0.3);
+  line-height: 1.2;
+  cursor: pointer;
+}
+.card legend { margin-bottom: 0.25rem; }
+.card input {
+  appearance: none;
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+}
+/* A tick by hand, so it runs a little over the edge of the box. */
+.card input::before {
+  content: "";
+  display: block;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: -0.55rem 0 0 -0.1rem;
+  background: var(--ink);
+  mask: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3.500 13.500c1.800 1.300 3 3.200 4 5.500C10.500 12.500 14.500 7 21 3" fill="none" stroke="black" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>') center / contain no-repeat;
+  clip-path: inset(0 100% 0 0);
+}
+.card input:checked::before { clip-path: inset(0); transition: clip-path 180ms var(--ease-out); }
+.languages { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+.languages legend { grid-column: 1 / -1; }
+
+.main-button {
+  width: 100%;
+  min-height: 3.25rem;
+  margin-top: 1.5rem;
+  border-radius: 0.5rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.125rem;
+  font-weight: 600;
+  transition: scale 140ms var(--ease-out), background-color 140ms;
+}
+.main-button:active { scale: 0.98; }
+.main-button:disabled { background: #5d6da9; cursor: progress; }
+.problem { color: #8e1f2f; font-weight: 600; line-height: 1.3; }
+.problem:empty { display: none; }
+.card .problem { margin-top: 0.75rem; }
+
+/* ---- The chat page */
+
+.chatting {
+  display: grid;
+  grid-template-columns: minmax(0, 25rem) minmax(0, 32rem);
+  justify-content: center;
+  gap: clamp(1.5rem, 6vw, 5rem);
+  height: 100dvh;
+  padding: 1.5rem;
+  overscroll-behavior: none;
+}
+.chatting:not(.ready) > * { visibility: hidden; } /* show the card and the chat together, so nothing jumps */
+.chatting .chat:only-child, .chatting .hanger[hidden] + .chat { grid-column: 1 / -1; width: min(100%, 32rem); justify-self: center; }
+
+.chatting .hanger {
+  --hole: 3.75rem;
+  display: block;
+  inset: auto;
+  align-self: center;
+  max-height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow: visible;
+}
+.chatting .knob { width: 3.5rem; height: 3.5rem; }
+.chatting .card { padding-top: calc(var(--hole) + 2.9rem); mask-image: radial-gradient(circle at 50% var(--hole), transparent 2.2rem, #000 calc(2.2rem + 1px)); }
+.chatting .card h2 { font-size: 2rem; }
+.card dl { margin: 0.75rem 0 1.1rem; }
+.card dl div { display: grid; grid-template-columns: 8.5rem 1fr; padding: 0.4rem 0; border-bottom: 1px solid rgb(34 56 140 / 0.3); line-height: 1.25; }
+.card dd { margin: 0; font-weight: 600; }
+.tries { margin-top: 0.4rem; padding: 0; list-style: none; }
+.tries button {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.35rem 0.6rem;
+  margin-inline: -0.6rem;
+  width: calc(100% + 1.2rem);
+  border-radius: 0.5rem;
+  text-align: left;
+  font-weight: 600;
+  line-height: 1.2;
+  transition: background-color 120ms;
+}
+.tries span { display: block; overflow: hidden; font-weight: 400; line-height: 1.45; white-space: nowrap; text-overflow: ellipsis; }
+.tries button:active { background: rgb(34 56 140 / 0.14); }
+.card a.again { display: inline-block; margin-top: 0.75rem; color: inherit; font-weight: 600; text-underline-offset: 0.2em; }
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: var(--wall);
+  box-shadow: 0 18px 40px rgb(8 32 30 / 0.4);
+}
+.chat header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--door-dark);
+  color: #fff;
+}
+.chat header div { flex: 1; min-width: 0; }
+.chat h1 { font-size: 1.1875rem; font-weight: 650; line-height: 1.15; }
+.about { min-height: 1.3em; overflow: hidden; font-size: 1rem; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; color: #cfe0dc; }
+.order-button { display: none; min-height: 2.75rem; padding: 0 0.9rem; border-radius: 0.5rem; background: var(--card); color: var(--ink); font-weight: 600; white-space: nowrap; }
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  min-height: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.messages > :first-child { margin-top: auto; } /* a short chat sits at the bottom, near the message box */
+.day { align-self: center; margin-block: 0.5rem; color: var(--quiet); font-size: 0.9375rem; }
+.message {
+  position: relative;
+  max-width: 85%;
+  padding: 0.5rem 0.75rem;
+  border-radius: 1rem;
+  line-height: 1.4;
+}
+.message p { white-space: pre-line; overflow-wrap: anywhere; }
+.message b { display: block; color: var(--ink); font-weight: 650; }
+.message time { display: block; margin-top: 0.1rem; color: var(--quiet); font-size: 0.875rem; line-height: 1.2; text-align: right; }
+.theirs { align-self: flex-start; border-bottom-left-radius: 0.25rem; background: #fff; }
+.mine { align-self: flex-end; border-bottom-right-radius: 0.25rem; background: var(--card); }
+.mine time::after { content: ""; display: inline-block; width: 1.15rem; height: 0.8rem; margin-left: 0.3rem; vertical-align: -0.1rem; background: currentColor; mask: var(--mark) center / contain no-repeat; }
+.mine[data-status="Sending"] { --mark: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 17" fill="none" stroke="black" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.500" r="6.500"/><path d="M12 5v3.500l2.300 1.500"/></svg>'); }
+.mine { --mark: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 17" fill="none" stroke="black" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m2 9.500 4.500 4.500L16 4M12 13l1 1 9.500-10"/></svg>'); }
+.mine[data-status="Sent"] { --mark: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 17" fill="none" stroke="black" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9.500 4.500 4.500L20 4"/></svg>'); }
+.mine[data-status="Read"] time::after { color: var(--ink); background: var(--ink); }
+.message .retry { display: block; min-height: 2.75rem; margin-left: auto; color: #8e1f2f; font-weight: 600; text-decoration: underline; text-underline-offset: 0.2em; }
+
+.new { animation: arrive 200ms var(--ease-out); }
+.mine.new { transform-origin: 100% 100%; }
+.theirs.new { transform-origin: 0 100%; }
+@keyframes arrive { from { opacity: 0; transform: scale(0.96); } }
+
+.typing { display: flex; gap: 0.3rem; padding: 0.95rem; }
+.typing i { width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--quiet); animation: wait 1.2s infinite; }
+.typing i:nth-of-type(2) { animation-delay: 150ms; }
+.typing i:nth-of-type(3) { animation-delay: 300ms; }
+@keyframes wait { 0%, 60%, 100% { opacity: 0.3; } 30% { opacity: 1; } }
+
+.reply { padding: 0 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+.reply .problem { padding: 0.25rem 0.25rem 0.6rem; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; padding-bottom: 0.65rem; }
+.buttons:empty { display: none; }
+.buttons button {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border-radius: 1.4rem;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  transition: scale 140ms var(--ease-out), background-color 120ms;
+}
+.buttons button:active { scale: 0.97; }
+.composer { display: flex; align-items: flex-end; gap: 0.5rem; }
+.composer textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 8.5rem;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: #fff;
+  line-height: 1.45;
+  resize: none;
+}
+.composer textarea:focus-visible { outline: 2px solid var(--door); outline-offset: 0; }
+.composer textarea::placeholder { color: var(--quiet); opacity: 1; }
+.composer button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  background: var(--door);
+  color: #fff;
+  transition: scale 140ms var(--ease-out);
+}
+.composer button:active { scale: 0.95; }
+
+@media (hover: hover) and (pointer: fine) {
+  .main-button:enabled:hover { background: #1a2c70; }
+  .tries button:hover { background: rgb(34 56 140 / 0.09); }
+  .buttons button:hover { background: var(--card-light); }
+}
+
+/* ---- Low laptop screens: everything on the card must fit without scrolling */
+
+@media (min-width: 60.01rem) and (max-height: 48rem) {
+  .start main { padding-block: 1.5rem; }
+  .start .hanger { --hole: 3.25rem; }
+  .start .knob { width: 3.25rem; height: 3.25rem; }
+  .start .card { padding: calc(var(--hole) + 2.6rem) 1.5rem 1.25rem; mask-image: radial-gradient(circle at 50% var(--hole), transparent 2.05rem, #000 calc(2.05rem + 1px)); }
+  .card label { min-height: 2.25rem; }
+  .card fieldset { margin-top: 0.9rem; }
+  .main-button { min-height: 2.75rem; margin-top: 1rem; }
+
+  .chatting { padding: 1rem; }
+  .chatting .knob { display: none; }
+  .chatting .card { padding-block: 1.25rem; mask: none; }
+  .card dl { margin-bottom: 0.7rem; }
+  .tries button { min-height: 0; padding-block: 0.2rem; }
+}
+
+/* ---- Tablets and phones */
+
+@media (max-width: 60rem) {
+  .start main { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; justify-items: center; gap: 2rem; padding-block: 2rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+  .start .hanger { grid-column: 1; grid-row: auto; }
+  .start .intro, .start .fine-print { width: min(100%, 25rem); }
+  .start h1 { max-width: none; font-size: clamp(2.6rem, 12vw, 3.75rem); }
+  .start .intro p { margin-top: 1rem; font-size: 1.125rem; }
+  .start .hanger { --hole: 4rem; }
+  .start .knob { width: 3.75rem; height: 3.75rem; }
+  .start .card { padding: calc(var(--hole) + 3.1rem) 1.4rem 1.4rem; mask-image: radial-gradient(circle at 50% var(--hole), transparent 2.35rem, #000 calc(2.35rem + 1px)); }
+
+  .chatting { display: block; padding: 0; }
+  .chat { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  .chat header { padding-top: calc(0.75rem + env(safe-area-inset-top, 0px)); }
+  .chatting .chat { width: 100%; }
+  .order-button { display: block; }
+  .chatting .hanger { position: fixed; inset: 0; margin: auto; width: min(100% - 2rem, 25rem); height: fit-content; max-height: calc(100dvh - 2rem); overflow-y: auto; border-radius: 1.25rem; }
+  .chatting .hanger:not(:popover-open) { display: none; }
+  .chatting .hanger::backdrop { background: rgb(18 59 56 / 0.75); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start .hanger, .new { animation: none; }
+  .typing i { animation: none; opacity: 0.6; }
+  * { transition-duration: 0.01ms !important; }
+}

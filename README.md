@@ -10,6 +10,12 @@ back to Dellivery's transport system (TMS). The ops desk can watch every convers
 
 **Status:** in progress. See [docs/build-log.md](docs/build-log.md) for what is built so far.
 
+## Try it as a customer
+
+Open the live link. Tick why the delivery failed and a language, then chat with the agent. Each card makes a
+practice order in the Dellivery sandbox, so everything after that is real: the agent, the rules, and the
+write-back to the TMS.
+
 ## Test hooks
 
 Set `EVAL_HOOKS=true` to switch them on.
