@@ -11,8 +11,8 @@ import { TmsAccounts } from "../src/tms/accounts.ts";
 import { TmsClient } from "../src/tms/client.ts";
 import { FakeTms, makeNdr } from "./fake-tms.ts";
 
-// A real Postgres engine that lives in memory. Starting it is slow, so each test file starts one
-// and wipes it clean before every test.
+// A real Postgres engine that lives in memory. Starting it is slow, so all test files run in one process
+// and share this one. Every test wipes it clean first.
 const lite = new PGlite();
 after(() => lite.close());
 

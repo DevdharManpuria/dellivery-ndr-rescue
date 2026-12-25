@@ -271,3 +271,11 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Font:** Anek, drawn for Latin, Hindi and Tamil together, on our own server. We cut the Hindi file from 726 KB to 221 KB. It loads only when needed.
 - **Tested:** cut the connection halfway, a 320 pixel wide screen, very long words, HTML typed as a message.
 - **Look at:** `web/chat.ts`, `src/chat-api.ts`, `src/demo.ts`, `quickReplies` in `src/agent/flow.ts`, `test/chat-api.test.ts`
+
+## 25. Faster and steadier tests
+
+- **What:** all test files now run in one process. 11 seconds instead of 47.
+- **Why it was slow:** every file started its own in-memory database, all at the same moment.
+- **Why it sometimes failed:** the computer was so busy that a normal answer took over 200 ms. Our client saw a timeout and tried again, as it should.
+- **Same tests:** all 239 still run. Now one after the other, on one shared database that is wiped before each test.
+- **Look at:** `test/helpers.ts`, the `test` line in `package.json`
