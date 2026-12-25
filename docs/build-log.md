@@ -210,3 +210,14 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Proof:** a test reads every sentence in all 4 languages. Only the one that says no may mention a discount.
 - **Checked:** all 300 sample chats end as expected, on 3 different days. The samples are simple, so real customers will be harder.
 - **Look at:** `closePolitely` in `src/agent/flow.ts`, `test/replies.test.ts`
+
+## 21. The test hooks
+
+- **What:** two endpoints that let the automated tests act as customers. Switched on with `EVAL_HOOKS=true`.
+- **Same code as real chats:** only the way in is different, so passing the tests means the real thing works.
+- **They bring their own TMS key:** every conversation remembers whose key it uses. Keys are stored encrypted.
+- **One rate limiter per key:** their 30 calls a minute are separate from ours.
+- **New idempotency key format:** conversation id, action, number. Two test runs on one shipment can never share a key.
+- **STOP in a test** counts for that shipment only, because all test shipments share one phone number.
+- **Checked against the real TMS:** 12 customers in 4 languages, on 3 new accounts. All 12 ended right in the TMS.
+- **Look at:** `src/eval-hooks.ts`, `src/tms/accounts.ts`, `test/eval-hooks.test.ts`

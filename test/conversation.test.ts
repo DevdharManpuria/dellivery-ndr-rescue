@@ -1,25 +1,14 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import type { AiReader } from "../src/agent/ai.ts";
-import { receiveMessage, type Services, startConversation } from "../src/agent/conversation.ts";
-import { saveNdrs } from "../src/ndr-feed.ts";
+import { receiveMessage, startConversation } from "../src/agent/conversation.ts";
 import { getTimeline } from "../src/timeline.ts";
-import { TmsClient } from "../src/tms/client.ts";
 import { resumePendingWrites } from "../src/tms/write-back.ts";
-import { FakeTms, makeNdr } from "./fake-tms.ts";
-import { testDb } from "./helpers.ts";
+import { addConversation, startServices } from "./helpers.ts";
 
-const now = () => new Date("2026-12-25T10:00:00+05:30");
-const noAi: AiReader = { read: async () => undefined };
-
-async function setup(t: TestContext, changes = {}, ai = noAi) {
-  const tms = new FakeTms();
-  t.after(() => tms.stop());
-  const client = new TmsClient({ baseUrl: await tms.start(), apiKey: "test", backoffMs: 1, timeoutMs: 200 });
-  const db = await testDb();
-  await saveNdrs(db, [makeNdr(1, changes)]);
-  const services: Services = { db, tms: client, ai, now };
-  const { id, messages } = await startConversation(services, "NDR1");
+async function setup(t: TestContext, changes = {}, ai?: AiReader) {
+  const { tms, db, services } = await startServices(t, ai);
+  const { id, messages } = await addConversation(services, 1, changes);
   return { tms, db, services, id, opening: messages[0]!, say: (text: string) => receiveMessage(services, id, text) };
 }
 
@@ -50,8 +39,8 @@ test("a lost TMS answer and a double tap on yes still book once", async (t) => {
 });
 
 test("starting twice does not message the customer twice", async (t) => {
-  const { db, services, id } = await setup(t);
-  assert.deepEqual(await startConversation(services, "NDR1"), { id, messages: [] });
+  const { db, services, id, opening } = await setup(t);
+  assert.deepEqual(await startConversation(services, "NDR1"), { id, isNew: false, messages: [opening] });
   const { rows } = await db.query("select * from messages");
   assert.equal(rows.length, 1);
 });
@@ -90,7 +79,7 @@ test("STOP holds while the TMS is down, and a booking confirmed before it still 
   assert.deepEqual(await say("hello"), []);
   assert.equal(tms.saved.length, 0);
   tms.failures = [];
-  await resumePendingWrites(db, services.tms); // the TMS is back
+  await resumePendingWrites(db, services.accounts); // the TMS is back
   assert.deepEqual(tms.saved.map((write) => write.action), ["reattempt", "opt-out"]);
 });
 

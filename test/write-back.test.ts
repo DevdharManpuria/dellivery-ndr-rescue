@@ -1,23 +1,20 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import { getTimeline } from "../src/timeline.ts";
-import { TmsClient } from "../src/tms/client.ts";
 import { resumePendingWrites, type Slot, type Write, writeBack } from "../src/tms/write-back.ts";
-import { FakeTms, type Failure } from "./fake-tms.ts";
-import { testDb } from "./helpers.ts";
+import type { Failure } from "./fake-tms.ts";
+import { addConversation, startServices } from "./helpers.ts";
 
 const slot = (slot: Slot, date = "2026-12-25"): Write => ({ action: "reattempt", body: { date, slot } });
 const rto: Write = { action: "rto", body: { reason: "Not ordered" } };
 
 async function setup(t: TestContext) {
-  const tms = new FakeTms();
-  const baseUrl = await tms.start();
-  t.after(() => tms.stop());
-  const db = await testDb();
-  const client = new TmsClient({ baseUrl, apiKey: "test", backoffMs: 1, timeoutMs: 200 });
+  const { tms, db, services: { accounts }, services } = await startServices(t);
+  const { id } = await addConversation(services, 1);
+  await db.query("delete from events"); // only what happens from here on
   const events = async () => (await getTimeline(db, "AWB1")).map((event) => event.type);
   const bookings = () => tms.saved.map((write) => write.body.slot ?? write.action);
-  return { tms, db, client, events, bookings, write: (write: Write) => writeBack(db, client, "AWB1", write) };
+  return { tms, db, accounts, events, bookings, write: (write: Write) => writeBack(db, accounts.own, { awb: "AWB1", conversationId: id }, write) };
 }
 
 test("a lost answer does not book twice", async (t) => {
@@ -50,24 +47,24 @@ test("the same slot can be booked again after a return was asked for", async (t)
 
 for (const failure of ["500", "lost"] satisfies Failure[]) {
   test(`a long outage (${failure}) is finished later, and booked once`, async (t) => {
-    const { tms, db, client, write, bookings, events } = await setup(t);
+    const { tms, db, accounts, write, bookings, events } = await setup(t);
     tms.failures = Array(5).fill(failure);
     assert.deepEqual(await write(slot("evening")), { status: "pending" });
     assert.deepEqual(await events(), []);
 
-    await resumePendingWrites(db, client);
-    await resumePendingWrites(db, client);
+    await resumePendingWrites(db, accounts);
+    await resumePendingWrites(db, accounts);
     assert.deepEqual(bookings(), ["evening"]);
     assert.deepEqual(await events(), ["REATTEMPT_SCHEDULED"]);
   });
 }
 
 test("an old waiting choice is never sent after a newer one", async (t) => {
-  const { tms, db, client, write, bookings } = await setup(t);
+  const { tms, db, accounts, write, bookings } = await setup(t);
   tms.failures = Array(5).fill("500");
   await write(slot("evening"));
   await write(slot("morning"));
-  await resumePendingWrites(db, client);
+  await resumePendingWrites(db, accounts);
   assert.deepEqual(bookings(), ["morning"]);
 });
 
@@ -85,7 +82,7 @@ test("the timeline keeps the pincode but not the full address", async (t) => {
 });
 
 test("a key that belongs to another shipment is an error, not a success", async (t) => {
-  const { client } = await setup(t);
+  const { accounts: { own: client } } = await setup(t);
   await client.write("AWB1", "rto", { reason: "x" }, "same-key");
   await assert.rejects(client.write("AWB2", "rto", { reason: "x" }, "same-key"), /already used for AWB1/);
 });

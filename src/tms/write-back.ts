@@ -1,6 +1,7 @@
 import type { Db } from "../db.ts";
 import { withLock } from "../lock.ts";
 import type { Actor } from "../timeline.ts";
+import type { TmsAccounts } from "./accounts.ts";
 import { type TmsClient, TmsRejected, TmsUnavailable } from "./client.ts";
 
 export type Slot = "morning" | "afternoon" | "evening";
@@ -16,6 +17,11 @@ export type WriteResult =
   | { status: "saved" }
   | { status: "pending" } // the TMS is down; we keep trying in the background
   | { status: "rejected"; code: string };
+
+export interface Target {
+  awb: string;
+  conversationId: string;
+}
 
 interface WriteRow {
   id: string;
@@ -36,21 +42,25 @@ const EVENT_NAMES: Record<Write["action"], string> = {
 };
 
 // Saves the decision, then sends it. Safe to call twice: the same decision is only written once.
-export function writeBack(db: Db, tms: TmsClient, awb: string, write: Write, actor: Actor = "agent"): Promise<WriteResult> {
-  return withLock(`tms:${awb}`, async () => {
+export function writeBack(db: Db, tms: TmsClient, target: Target, write: Write, actor: Actor = "agent"): Promise<WriteResult> {
+  return withLock(`tms:${target.awb}`, async () => {
     // After an opt-out the TMS refuses re-attempts, so a booking the customer confirmed earlier goes first.
-    if (write.action === "opt-out") await sendWaiting(db, tms, awb);
-    const row = await recordDecision(db, awb, write, actor);
+    if (write.action === "opt-out") await sendWaiting(db, tms, target.awb);
+    const row = await recordDecision(db, target, write, actor);
     return row.status === "saved" ? { status: "saved" } : send(db, tms, row);
   });
 }
 
 // Called every so often, to finish writes that were cut off by a crash or a long TMS outage.
-export async function resumePendingWrites(db: Db, tms: TmsClient): Promise<void> {
-  const { rows } = await db.query<{ awb: string }>(
-    "select awb from tms_writes where status = 'pending' group by awb order by min(id) limit 20",
+export async function resumePendingWrites(db: Db, accounts: TmsAccounts): Promise<void> {
+  const { rows } = await db.query<{ awb: string; account_id: string | null }>(
+    `select awb, account_id from tms_writes w join conversations c on c.id = w.conversation_id
+     where status = 'pending' group by awb, account_id order by min(w.id) limit 20`,
   );
-  for (const { awb } of rows) await withLock(`tms:${awb}`, () => sendWaiting(db, tms, awb));
+  for (const { awb, account_id } of rows) {
+    const tms = await accounts.forId(account_id);
+    await withLock(`tms:${awb}`, () => sendWaiting(db, tms, awb));
+  }
 }
 
 // Sends what is waiting for one shipment, oldest first. Stops at the first failure to keep the order.
@@ -61,30 +71,31 @@ async function sendWaiting(db: Db, tms: TmsClient, awb: string): Promise<void> {
   }
 }
 
-async function recordDecision(db: Db, awb: string, write: Write, actor: Actor): Promise<WriteRow> {
+async function recordDecision(db: Db, { awb, conversationId }: Target, write: Write, actor: Actor): Promise<WriteRow> {
   // A re-attempt and a return undo each other, so they count as one line of decisions.
   const related = write.action === "reattempt" || write.action === "rto" ? ["reattempt", "rto"] : [write.action];
   const body = JSON.stringify(write.body);
 
   const { rows: [latest] } = await db.query<WriteRow & { same: boolean }>(
     `select *, (action = $3 and body = $4::jsonb) as same from tms_writes
-     where awb = $1 and action = any($2::text[]) order by id desc limit 1`,
-    [awb, related, write.action, body],
+     where conversation_id = $1 and action = any($2::text[]) order by id desc limit 1`,
+    [conversationId, related, write.action, body],
   );
   // Same decision again, such as a double tap or a retry: reuse its row and its key.
   if (latest?.same && latest.status !== "rejected") return latest;
 
   // A new decision gets the next number, so a new key. An older one still waiting must never be sent now.
+  // The conversation id is random, so two databases or two test runs can never make the same key.
   const { rows: [row] } = await db.query<WriteRow>(
     `with replaced as (
        update tms_writes set status = 'replaced', finished_at = now()
        where awb = $1 and action = any($2::text[]) and status = 'pending'
      )
-     insert into tms_writes (awb, action, body, actor, idempotency_key)
-     select $1, $3, $4::jsonb, $5, $1 || ':' || $3 || ':' || (count(*) + 1)
-     from tms_writes where awb = $1 and action = $3
+     insert into tms_writes (awb, conversation_id, action, body, actor, idempotency_key)
+     select $1, $6, $3, $4::jsonb, $5, $6::uuid || ':' || $3 || ':' || (count(*) + 1)
+     from tms_writes where conversation_id = $6 and action = $3
      returning *`,
-    [awb, related, write.action, body, actor],
+    [awb, related, write.action, body, actor, conversationId],
   );
   return row!;
 }

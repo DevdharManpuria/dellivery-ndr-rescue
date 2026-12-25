@@ -1,17 +1,17 @@
 import express from "express";
-import type { Db } from "./db.ts";
+import type { Services } from "./agent/conversation.ts";
+import { evalHooks } from "./eval-hooks.ts";
 import { receiveNdr } from "./ndr-feed.ts";
 import { logError } from "./pii.ts";
-import type { TmsClient } from "./tms/client.ts";
 
 interface Parts {
-  db: Db;
-  tms: TmsClient;
+  services: Services;
   webhookPath: string;
+  hasEvalHooks?: boolean;
 }
 
 // Builds the web app without starting it, so tests can run it on their own port.
-export function createApp({ db, tms, webhookPath }: Parts) {
+export function createApp({ services, webhookPath, hasEvalHooks = false }: Parts) {
   const app = express();
   app.use(express.json());
 
@@ -24,8 +24,10 @@ export function createApp({ db, tms, webhookPath }: Parts) {
   // Answer at once and do the work after. If the work fails, polling picks the NDR up later.
   app.post(webhookPath, (req, res) => {
     res.sendStatus(202);
-    receiveNdr(db, tms, req.body).catch((error) => logError("Webhook failed", error));
+    receiveNdr(services.db, services.accounts.own, req.body).catch((error) => logError("Webhook failed", error));
   });
+
+  if (hasEvalHooks) app.use("/api/eval", evalHooks(services));
 
   return app;
 }

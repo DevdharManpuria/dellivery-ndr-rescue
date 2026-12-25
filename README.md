@@ -10,6 +10,17 @@ back to Dellivery's transport system (TMS). The ops desk can watch every convers
 
 **Status:** in progress. See [docs/build-log.md](docs/build-log.md) for what is built so far.
 
+## Test hooks
+
+Set `EVAL_HOOKS=true` to switch them on.
+
+| Call | Body | Answer |
+|---|---|---|
+| `POST /api/eval/conversations` | `{"awb", "tms_api_key"}` | `{"conversation_id", "messages": [{"text"}]}` |
+| `POST /api/eval/conversations/{id}/messages` | `{"text"}` | `{"messages": [{"text"}]}` after any TMS write is done |
+
+`messages` is empty when the agent should stay silent, for example after STOP.
+
 ## Run it locally
 
 Needs Node 24 or newer.

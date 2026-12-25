@@ -2,9 +2,12 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { after, type TestContext } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
+import type { AiReader } from "../src/agent/ai.ts";
+import { type Services, startConversation } from "../src/agent/conversation.ts";
 import { createApp } from "../src/app.ts";
 import { type Db, migrate } from "../src/db.ts";
 import { saveNdrs, webhookPath } from "../src/ndr-feed.ts";
+import { TmsAccounts } from "../src/tms/accounts.ts";
 import { TmsClient } from "../src/tms/client.ts";
 import { FakeTms, makeNdr } from "./fake-tms.ts";
 
@@ -31,17 +34,30 @@ export async function addNdr(db: Db, n: number): Promise<number> {
   return saveNdrs(db, [makeNdr(n)]);
 }
 
+const noAi: AiReader = { read: async () => undefined };
+
+// Everything a conversation needs, connected to a fake TMS. The clock says Friday 25 December 2026, 10 AM.
+export async function startServices(t: TestContext, ai = noAi) {
+  const tms = new FakeTms();
+  const baseUrl = await tms.start();
+  t.after(() => tms.stop());
+  const db = await testDb();
+  const newAccounts = () => new TmsAccounts(db, "test", (apiKey) => new TmsClient({ baseUrl, apiKey, backoffMs: 1, timeoutMs: 200 }));
+  const services: Services = { db, accounts: newAccounts(), ai, now: () => new Date("2026-12-25T10:00:00+05:30") };
+  return { tms, db, services, newAccounts };
+}
+
+export async function addConversation(services: Services, n: number, changes = {}) {
+  await saveNdrs(services.db, [makeNdr(n, changes)]);
+  return startConversation(services, `NDR${n}`);
+}
+
 // The whole app on a free port, connected to a fake TMS and a clean database.
 export async function startApp(t: TestContext) {
-  const tms = new FakeTms();
-  const client = new TmsClient({ baseUrl: await tms.start(), apiKey: "test", backoffMs: 1, timeoutMs: 200 });
-  const db = await testDb();
+  const { tms, db, services } = await startServices(t);
   const path = webhookPath("test");
-  const server = createApp({ db, tms: client, webhookPath: path }).listen(0);
+  const server = createApp({ services, webhookPath: path, hasEvalHooks: true }).listen(0);
   await once(server, "listening");
-  t.after(() => {
-    server.close();
-    tms.stop();
-  });
-  return { db, tms, client, url: `http://localhost:${(server.address() as AddressInfo).port}`, webhookPath: path };
+  t.after(() => server.close());
+  return { db, tms, client: services.accounts.own, url: `http://localhost:${(server.address() as AddressInfo).port}`, webhookPath: path };
 }

@@ -21,6 +21,8 @@ export class FakeTms {
   ndrs: Ndr[] = [];
   failures: Failure[] = []; // one is used up by each call, in order
   calls: string[] = [];
+  optedOut = new Set<string>();
+  keys: string[] = []; // the API key of each call
   saved: { awb: string; action: string; body: Record<string, string> }[] = []; // writes that took effect
   #answers = new Map<string, unknown>(); // first answer per idempotency key, like the real TMS
   #server: Server | undefined;
@@ -29,6 +31,7 @@ export class FakeTms {
     this.#server = createServer(async (req, res) => {
       const url = new URL(req.url ?? "/", "http://tms");
       this.calls.push(`${req.method} ${url.pathname}${url.search}`);
+      this.keys.push(req.headers.authorization?.replace("Bearer ", "") ?? "");
       const reply = (status: number, body: unknown, headers = {}) =>
         res.writeHead(status, { "content-type": "application/json", ...headers }).end(JSON.stringify(body));
 
@@ -39,6 +42,11 @@ export class FakeTms {
       if (failure === "broken-json") return res.writeHead(200).end('{"data": [');
       if (failure === "slow") return; // never answers
 
+      if (this.keys.at(-1) === "wrong-key") return reply(401, { error: { code: "UNAUTHORIZED", message: "Unknown key" } });
+      const shipment = url.pathname.match(/^\/v1\/shipments\/(\w+)$/)?.[1];
+      if (shipment && this.ndrs.some((ndr) => ndr.awb === shipment)) {
+        return reply(200, { awb: shipment, status: "NDR", opted_out: this.optedOut.has(shipment) });
+      }
       if (url.pathname === "/v1/ndr") {
         const awb = url.searchParams.get("awb");
         if (awb) return reply(200, { data: this.ndrs.filter((ndr) => ndr.awb === awb), next_page: null });
@@ -54,6 +62,7 @@ export class FakeTms {
         if (body.date === "2026-12-27") return reply(422, { error: { code: "SUNDAY", message: "No deliveries on Sunday" } });
         if (!this.#answers.has(key)) {
           this.saved.push({ awb, action, body });
+          if (action === "opt-out") this.optedOut.add(awb);
           this.#answers.set(key, { awb });
         }
         // Saved, but the answer never arrives. This is the failure that causes double bookings.

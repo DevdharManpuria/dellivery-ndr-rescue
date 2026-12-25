@@ -2,7 +2,7 @@ import type { Db } from "../db.ts";
 import { withLock } from "../lock.ts";
 import { logError } from "../pii.ts";
 import { addEvent } from "../timeline.ts";
-import type { TmsClient } from "../tms/client.ts";
+import type { TmsAccounts } from "../tms/accounts.ts";
 import { type Write, writeBack } from "../tms/write-back.ts";
 import type { AiReader } from "./ai.ts";
 import { readWithRules } from "./rules.ts";
@@ -13,7 +13,7 @@ import { type Reading, understand } from "./understand.ts";
 
 export interface Services {
   db: Db;
-  tms: TmsClient;
+  accounts: TmsAccounts;
   ai: AiReader;
   now?: () => Date; // tests can choose the time
 }
@@ -34,6 +34,7 @@ interface NdrRow {
 
 interface ConversationRow extends NdrRow {
   id: string;
+  account_id: string | null;
   language: Language;
   state: Memory["asked"];
   data: Pick<Memory, "heardLanguage" | "form" | "saved" | "stuck">;
@@ -43,38 +44,62 @@ interface ConversationRow extends NdrRow {
 
 export interface Started {
   id: string;
-  messages: string[]; // empty if this conversation already existed
+  isNew: boolean;
+  messages: string[];
 }
 
+interface StartOptions {
+  accountId?: string | null;
+  isOptedOut?: boolean;
+  canRestart?: boolean; // only for the automated tests: begin again on the same shipment
+}
+
+const MAX_LENGTH = 2_000; // nobody types this much, so the rest is cut off
+
 // Sends the first message for a failed delivery. Calling it twice does not message the customer twice.
-export function startConversation({ db, now = () => new Date() }: Services, ndrId: string): Promise<Started> {
+export function startConversation(
+  { db, now = () => new Date() }: Services, ndrId: string,
+  { accountId = null, isOptedOut = false, canRestart = false }: StartOptions = {},
+): Promise<Started> {
   return withLock(`start:${ndrId}`, async () => {
-    const { rows: [existing] } = await db.query<{ id: string }>("select id from conversations where ndr_id = $1", [ndrId]);
-    if (existing) return { id: existing.id, messages: [] };
+    const { rows: [last] } = await db.query<{ id: string; round: number; is_untouched: boolean }>(
+      `select id, round, account_id is not distinct from $2 and outcome is null and handled_by = 'agent'
+         and not exists (select from messages where conversation_id = c.id and sender = 'customer') as is_untouched
+       from conversations c where ndr_id = $1 order by round desc limit 1`,
+      [ndrId, accountId],
+    );
+    if (last && (!canRestart || (last.is_untouched && !isOptedOut))) {
+      const { rows } = await db.query<{ text: string }>("select text from messages where conversation_id = $1 and sender = 'agent' order by id", [last.id]);
+      return { id: last.id, isNew: false, messages: rows.map((row) => row.text) };
+    }
 
     const { rows: [ndr] } = await db.query<NdrRow>("select * from ndrs where ndr_id = $1", [ndrId]);
     if (!ndr) throw new Error(`Unknown NDR ${ndrId}`);
     const { memory, reply } = openConversation(toOrder(ndr), profileLanguage(ndr.preferred_language), now());
-    const { language, asked, ...data } = memory;
+    const { language, asked, outcome: _, ...data } = memory;
+    const text = isOptedOut ? null : reply!; // they said STOP before, so we may not even say hello
     // One statement, so we never have a conversation without its first message.
     const { rows: [added] } = await db.query<{ id: string }>(
       `with started as (
-         insert into conversations (ndr_id, language, state, data) values ($1, $2, $3, $4) returning id
+         insert into conversations (ndr_id, language, state, data, account_id, round, outcome)
+         values ($1, $2, $3, $4, $7, $8, case when $5::text is null then 'opted_out' end) returning id
        ), logged as (
-         insert into events (awb, type, actor, detail) values ($6, 'CUSTOMER_CONTACTED', 'agent', jsonb_build_object('language', $2::text))
+         insert into events (awb, type, actor, detail)
+         select $6, 'CUSTOMER_CONTACTED', 'agent', jsonb_build_object('language', $2::text) where $5::text is not null
        ), sent as (
-         insert into messages (conversation_id, sender, text) select id, 'agent', $5 from started
+         insert into messages (conversation_id, sender, text) select id, 'agent', $5 from started where $5::text is not null
        )
        select id from started`,
-      [ndrId, language, asked, JSON.stringify(data), reply, ndr.awb],
+      [ndrId, language, asked, JSON.stringify(data), text, ndr.awb, accountId, (last?.round ?? 0) + 1],
     );
-    return { id: added!.id, messages: [reply!] };
+    return { id: added!.id, isNew: true, messages: text === null ? [] : [text] };
   });
 }
 
 // Handles one customer message and gives our replies. Two messages sent quickly are handled in order.
 // Gives undefined if there is no such conversation.
-export function receiveMessage(services: Services, id: string, text: string): Promise<string[] | undefined> {
+export function receiveMessage(services: Services, id: string, message: string): Promise<string[] | undefined> {
+  const text = message.trim().slice(0, MAX_LENGTH);
   return withLock(`conversation:${id}`, async () => {
     const { db } = services;
     const { rows: [row] } = await db.query<ConversationRow>(
@@ -93,12 +118,13 @@ export function receiveMessage(services: Services, id: string, text: string): Pr
   });
 }
 
-async function think({ db, tms, ai, now = () => new Date() }: Services, row: ConversationRow, before: Memory, text: string): Promise<Turn> {
+async function think({ db, accounts, ai, now = () => new Date() }: Services, row: ConversationRow, before: Memory, text: string): Promise<Turn> {
+  const tms = await accounts.forId(row.account_id);
   const tools = {
     isServiceable: (pincode: string) => tms.isServiceable(pincode),
     write: async (write: Write) => {
       if (write.action === "opt-out") await rememberOptOut(db, row); // ours first, in case the TMS is down
-      return writeBack(db, tms, row.awb, write);
+      return writeBack(db, tms, { awb: row.awb, conversationId: row.id }, write);
     },
   };
   try {

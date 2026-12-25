@@ -41,6 +41,11 @@ The official docs are one short page. These are results from calling the sandbox
 | Address needs `line1`. `landmark` and `city` are optional; a missing city keeps the old one. | Ask for the landmark ourselves. |
 | Bad pincode: `BAD_PINCODE`. Unserved: `NOT_SERVICEABLE`. | Ask again for the pincode only. |
 
+## After a booking
+
+- A closed NDR is still found with `?awb=`.
+- Changing the address or payment mode afterwards keeps the booked date and slot.
+
 ## Opt-out
 
 - It applies to **one shipment**. Another order with the same phone number is not opted out.
