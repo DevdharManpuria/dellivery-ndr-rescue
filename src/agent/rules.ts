@@ -63,6 +63,7 @@ const PATTERNS: Partial<Record<Signal, RegExp>> = {
   refuses_order: words(
     `(?:never|didn'?t|did not|haven'?t|have not|not) (?:order|ordered|place|placed)|not (?:my order|mine|interested)
     |(?:${DONT}|no longer) (?:want|need)|cancel(?:led)?|return (?:it|this|the|kar)|(?:send|take) (?:it|this) back
+    |stop (?:the |this |my )?(?:delivery|order|parcel)|(?:delivery|order|parcel) (?:rok|band)
     |order (?:hi )?${NO} (?:kiya|ki|kia|diya)|${NO} chai?h?iye|(?:wapas|vapas) (?:le|bhej|kar)|vendaa?m`,
     "ऑर्डर (?:ही )?नहीं|नहीं चाहिए|वापस (?:ले|भेज|कर)|रद्द|कैंसल",
     "ஆர்டர் செய்யவில்லை|ரத்து|வேண்டாம்|திருப்பி அனுப்ப",

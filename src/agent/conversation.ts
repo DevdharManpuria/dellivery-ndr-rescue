@@ -3,8 +3,9 @@ import { withLock } from "../lock.ts";
 import { logError } from "../pii.ts";
 import { addEvent } from "../timeline.ts";
 import type { TmsClient } from "../tms/client.ts";
-import { writeBack } from "../tms/write-back.ts";
+import { type Write, writeBack } from "../tms/write-back.ts";
 import type { AiReader } from "./ai.ts";
+import { readWithRules } from "./rules.ts";
 import { type Memory, openConversation, type Order, type Outcome, takeTurn, type Turn } from "./flow.ts";
 import type { Language } from "./language.ts";
 import { replies } from "./replies/index.ts";
@@ -25,6 +26,7 @@ interface NdrRow {
   payment_mode: string;
   cod_amount: number;
   customer_name: string;
+  customer_phone: string;
   preferred_language: string | null;
   address: { line1: string };
   items: { name: string; qty: number }[];
@@ -81,7 +83,8 @@ export function receiveMessage(services: Services, id: string, text: string): Pr
     );
     if (!row) return undefined;
     await db.query("insert into messages (conversation_id, sender, text) values ($1, 'customer', $2)", [id, text]);
-    if (row.handled_by === "human") return []; // a person is answering, so the agent stays quiet
+    // A person is answering, so the agent stays quiet. Except for STOP, which must always work.
+    if (row.handled_by === "human" && !readWithRules(text).signals.includes("stop")) return [];
 
     const before: Memory = { ...row.data, language: row.language, asked: row.state, outcome: row.outcome ?? undefined };
     const turn = await think(services, row, before, text);
@@ -93,7 +96,10 @@ export function receiveMessage(services: Services, id: string, text: string): Pr
 async function think({ db, tms, ai, now = () => new Date() }: Services, row: ConversationRow, before: Memory, text: string): Promise<Turn> {
   const tools = {
     isServiceable: (pincode: string) => tms.isServiceable(pincode),
-    write: (write: Parameters<typeof writeBack>[3]) => writeBack(db, tms, row.awb, write),
+    write: async (write: Write) => {
+      if (write.action === "opt-out") await rememberOptOut(db, row); // ours first, in case the TMS is down
+      return writeBack(db, tms, row.awb, write);
+    },
   };
   try {
     const reading = await understand(text, {
@@ -125,6 +131,11 @@ async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, 
   if (outcome === "handed_over" && before.outcome !== "handed_over") {
     await addEvent(db, row.awb, { type: "HANDED_TO_OPS", actor: "agent" });
   }
+}
+
+// The TMS records an opt-out for one shipment. We keep the phone number, to skip their other orders too.
+async function rememberOptOut(db: Db, { customer_phone, awb }: ConversationRow): Promise<void> {
+  await db.query("insert into opt_outs (phone, awb) values ($1, $2) on conflict (phone) do nothing", [customer_phone, awb]);
 }
 
 async function recordAiCall(db: Db, id: string, usage: Reading["ai"]): Promise<void> {

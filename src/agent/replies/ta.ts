@@ -49,5 +49,6 @@ export const ta: Replies = {
   orderDetails: (brand, items, amount) => `நாங்கள் Dellivery, ${brand}-க்கு டெலிவரி செய்கிறோம். உங்கள் ஆர்டர்: ${items}, ${amount}.`,
   onlyDelivery: "இந்த டெலிவரி பற்றி மட்டுமே எங்களால் உதவ முடியும்.",
 
+  optedOut: "சரி, இனி உங்களுக்கு மெசேஜ் அனுப்ப மாட்டோம்.",
   handover: "எங்கள் குழு இதைப் பார்த்து உங்களுக்கு இங்கேயே மெசேஜ் அனுப்பும்.",
 };

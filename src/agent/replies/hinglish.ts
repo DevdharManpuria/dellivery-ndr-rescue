@@ -49,5 +49,6 @@ export const hinglish: Replies = {
   orderDetails: (brand, items, amount) => `Hum Dellivery hain, ${brand} ke liye delivery karte hain. Aapka order: ${items}, ${amount}.`,
   onlyDelivery: "Hum sirf is delivery mein madad kar sakte hain.",
 
+  optedOut: "Theek hai, hum aapko dobara message nahi karenge.",
   handover: "Hamari team isse dekhegi aur aapko yahin message karegi.",
 };

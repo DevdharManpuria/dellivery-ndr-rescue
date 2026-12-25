@@ -53,5 +53,6 @@ export const en = {
   orderDetails: (brand: string, items: string, amount: string) => `We are Dellivery, the delivery company for ${brand}. Your order: ${items}, ${amount}.`,
   onlyDelivery: "We can only help with this delivery.",
 
+  optedOut: "Okay, we will not message you again.",
   handover: "Our team will look at this and message you here.",
 };

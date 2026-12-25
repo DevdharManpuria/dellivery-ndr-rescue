@@ -5,6 +5,7 @@ import { receiveMessage, type Services, startConversation } from "../src/agent/c
 import { saveNdrs } from "../src/ndr-feed.ts";
 import { getTimeline } from "../src/timeline.ts";
 import { TmsClient } from "../src/tms/client.ts";
+import { resumePendingWrites } from "../src/tms/write-back.ts";
 import { FakeTms, makeNdr } from "./fake-tms.ts";
 import { testDb } from "./helpers.ts";
 
@@ -68,6 +69,29 @@ test("the agent stays quiet while a person handles the conversation", async (t) 
   assert.deepEqual(await say("tomorrow evening"), []);
   const { rows } = await db.query("select * from messages where sender = 'customer'");
   assert.equal(rows.length, 1); // but the message is kept
+});
+
+test("STOP is saved in the TMS and in our own list, even while a person handles the chat", async (t) => {
+  const { tms, db, say } = await setup(t);
+  await db.query("update conversations set handled_by = 'human'");
+  assert.deepEqual(await say("STOP"), ["Okay, we will not message you again."]);
+  assert.deepEqual(await say("hello"), []);
+  assert.deepEqual(tms.saved.map((write) => write.action), ["opt-out"]);
+  const { rows } = await db.query("select phone, awb from opt_outs");
+  assert.deepEqual(rows, [{ phone: "9000000001", awb: "AWB1" }]);
+});
+
+test("STOP holds while the TMS is down, and a booking confirmed before it still goes first", async (t) => {
+  const { tms, db, services, say } = await setup(t);
+  await say("tomorrow evening");
+  tms.failures = Array(15).fill("500"); // both the booking and the opt-out fail
+  await say("yes");
+  assert.deepEqual(await say("STOP"), ["Okay, we will not message you again."]);
+  assert.deepEqual(await say("hello"), []);
+  assert.equal(tms.saved.length, 0);
+  tms.failures = [];
+  await resumePendingWrites(db, services.tms); // the TMS is back
+  assert.deepEqual(tms.saved.map((write) => write.action), ["reattempt", "opt-out"]);
 });
 
 test("AI calls are counted, and the AI never sees the name", async (t) => {

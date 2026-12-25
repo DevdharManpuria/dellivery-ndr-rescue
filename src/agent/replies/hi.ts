@@ -49,5 +49,6 @@ export const hi: Replies = {
   orderDetails: (brand, items, amount) => `हम Dellivery हैं, ${brand} के लिए डिलीवरी करते हैं। आपका ऑर्डर: ${items}, ${amount}।`,
   onlyDelivery: "हम सिर्फ़ इस डिलीवरी में मदद कर सकते हैं।",
 
+  optedOut: "ठीक है, हम आपको दोबारा मैसेज नहीं करेंगे।",
   handover: "हमारी टीम इसे देखेगी और आपको यहीं मैसेज करेगी।",
 };

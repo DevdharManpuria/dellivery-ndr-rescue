@@ -196,6 +196,27 @@ test("asking for a person goes to the ops desk at once", async () => {
   assert.match((await chat.say("I want to talk to a manager"))!, /Our team will look at this/);
 });
 
+test("STOP: one last message, then silence", async () => {
+  const chat = chatAbout({}, { language: "hi" });
+  assert.equal(await chat.say("STOP"), "ठीक है, हम आपको दोबारा मैसेज नहीं करेंगे।");
+  assert.deepEqual(chat.writes, [{ action: "opt-out", body: {} }]);
+  assert.equal(chat.memory.outcome, "opted_out");
+  assert.equal(await chat.say("tomorrow evening"), undefined);
+  assert.equal(await chat.say("hello?"), undefined);
+});
+
+test("STOP before the yes books nothing", async () => {
+  const chat = chatAbout();
+  await chat.say("tomorrow evening");
+  await chat.say("please stop messaging me");
+  assert.deepEqual(chat.writes.map((write) => write.action), ["opt-out"]);
+});
+
+test("'stop the delivery' is about the parcel, not about our messages", async () => {
+  const chat = chatAbout();
+  assert.match((await chat.say("stop the delivery"))!, /send the parcel back/);
+});
+
 test("when the TMS is down we do not say 'booked'", async () => {
   const chat = chatAbout({}, { result: { status: "pending" } });
   await chat.say("tomorrow evening");

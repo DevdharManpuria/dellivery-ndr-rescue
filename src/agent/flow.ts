@@ -23,7 +23,7 @@ export interface Form {
   sendBack?: true;
 }
 
-export type Outcome = "rescheduled" | "returned" | "handed_over";
+export type Outcome = "rescheduled" | "returned" | "handed_over" | "opted_out";
 
 // Everything we remember between two messages.
 export interface Memory {
@@ -79,6 +79,8 @@ export async function takeTurn(
   const chat: Chat = { order, memory, say: replies[memory.language], notes: [], now };
   const said = (...signals: Signal[]) => signals.some((signal) => reading.signals.includes(signal));
 
+  if (memory.outcome === "opted_out") return { memory }; // never message them again, whatever they write
+  if (said("stop")) return optOut(chat, tools);
   if (said("asks_human")) return handOver(chat);
 
   // "Pay online?" - "Yes" already is the confirmation, so we do not ask twice.
@@ -313,6 +315,12 @@ async function carryOut(chat: Chat, tools: Tools): Promise<Turn> {
     notes.push(question.text);
   }
   return { memory, reply: notes.join(" ") };
+}
+
+// Legal rule: one last message, then silence. It holds even if the TMS is down or says no.
+async function optOut({ memory, say }: Chat, tools: Tools): Promise<Turn> {
+  await tools.write({ action: "opt-out", body: {} });
+  return { memory: { ...memory, form: {}, asked: "nothing", outcome: "opted_out" }, reply: say.optedOut };
 }
 
 // We keep listening after this. If the customer then says something clear, the agent still helps.

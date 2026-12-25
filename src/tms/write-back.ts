@@ -38,6 +38,8 @@ const EVENT_NAMES: Record<Write["action"], string> = {
 // Saves the decision, then sends it. Safe to call twice: the same decision is only written once.
 export function writeBack(db: Db, tms: TmsClient, awb: string, write: Write, actor: Actor = "agent"): Promise<WriteResult> {
   return withLock(`tms:${awb}`, async () => {
+    // After an opt-out the TMS refuses re-attempts, so a booking the customer confirmed earlier goes first.
+    if (write.action === "opt-out") await sendWaiting(db, tms, awb);
     const row = await recordDecision(db, awb, write, actor);
     return row.status === "saved" ? { status: "saved" } : send(db, tms, row);
   });
@@ -45,15 +47,17 @@ export function writeBack(db: Db, tms: TmsClient, awb: string, write: Write, act
 
 // Called every so often, to finish writes that were cut off by a crash or a long TMS outage.
 export async function resumePendingWrites(db: Db, tms: TmsClient): Promise<void> {
-  const { rows } = await db.query<{ id: string; awb: string }>(
-    "select id, awb from tms_writes where status = 'pending' order by id limit 20",
+  const { rows } = await db.query<{ awb: string }>(
+    "select awb from tms_writes where status = 'pending' group by awb order by min(id) limit 20",
   );
-  for (const { id, awb } of rows) {
-    await withLock(`tms:${awb}`, async () => {
-      // Look again now that it is our turn: the customer may have changed their mind meanwhile.
-      const { rows: [row] } = await db.query<WriteRow>("select * from tms_writes where id = $1 and status = 'pending'", [id]);
-      if (row) await send(db, tms, row);
-    });
+  for (const { awb } of rows) await withLock(`tms:${awb}`, () => sendWaiting(db, tms, awb));
+}
+
+// Sends what is waiting for one shipment, oldest first. Stops at the first failure to keep the order.
+async function sendWaiting(db: Db, tms: TmsClient, awb: string): Promise<void> {
+  const { rows } = await db.query<WriteRow>("select * from tms_writes where awb = $1 and status = 'pending' order by id", [awb]);
+  for (const row of rows) {
+    if ((await send(db, tms, row)).status === "pending") return;
   }
 }
 

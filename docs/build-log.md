@@ -190,3 +190,12 @@ One entry per step: what, why, what can go wrong, where to look.
 - **If something breaks:** the customer still gets an answer, and the ops desk is told.
 - **AI use is counted** in `ai_calls`, for the cost per rescue later.
 - **Look at:** `src/agent/conversation.ts`, `migrations/003_ai_calls.sql`, `test/conversation.test.ts`
+
+## 19. STOP
+
+- **What:** the customer says STOP, we confirm once, then never message them again.
+- **Saved twice:** in the TMS (for that shipment) and in our own list by phone (for their other orders).
+- **Always works:** when the TMS is down, and while a person is handling the chat.
+- **Order matters:** the TMS refuses a re-attempt after an opt-out, so a booking confirmed before the STOP is sent first.
+- **Reads the meaning:** "stop the delivery" is about the parcel, "stop messaging me" is about us.
+- **Look at:** `optOut` in `src/agent/flow.ts`, `rememberOptOut` in `src/agent/conversation.ts`
