@@ -5,8 +5,11 @@ import { type ChatView } from "../src/chat-api.ts";
 import { TRY_SAYING } from "../src/demo.ts";
 import { quickReplies } from "../src/agent/flow.ts";
 import type { Language } from "../src/agent/language.ts";
+import { startConversation } from "../src/agent/conversation.ts";
 import { openConversation, takeTurn } from "../src/agent/flow.ts";
 import { readWithRules } from "../src/agent/rules.ts";
+import { saveNdrs } from "../src/ndr-feed.ts";
+import { makeNdr } from "./fake-tms.ts";
 import { addConversation, startApp } from "./helpers.ts";
 
 async function setup(t: TestContext) {
@@ -106,6 +109,26 @@ test("STOP in a practice order does not block the next one, although they share 
   assert.deepEqual((await db.query("select phone from opt_outs")).rows, []);
   const second = (await call("/demo", { reason: "ADDRESS_ISSUE", language: "ta" })).body.id;
   assert.equal((await call(`/chat/${second}`)).body.messages.length, 1);
+});
+
+test("when the TMS cannot make a test order, the visitor gets an old one that nobody was contacted about", async (t) => {
+  const { db, tms, call, say, services } = await setup(t);
+  const old = { attempted_at: "2026-12-20T05:00:00.000Z", reason_code: "COD_NOT_READY" };
+  tms.ndrs = [makeNdr(1, { reason_code: "COD_NOT_READY" }), makeNdr(2, old), makeNdr(3, { ...old, reason_code: "ADDRESS_ISSUE" }), makeNdr(4, old)];
+  await saveNdrs(db, tms.ndrs);
+  await startConversation(services, "NDR4"); // this customer already has a chat
+  const broken = () => (tms.failures = Array(5).fill("500"));
+
+  broken();
+  const { status, body: { id } } = await call("/demo", { reason: "COD_NOT_READY", language: "hinglish" });
+  assert.equal(status, 201);
+  const { rows } = await db.query("select ndr_id, preferred_language from ndrs where is_demo");
+  assert.deepEqual(rows, [{ ndr_id: "NDR2", preferred_language: "hinglish" }]);
+  await say(id, "haan");
+  assert.deepEqual(tms.saved.map(({ awb, action }) => [awb, action]), [["AWB2", "payment-mode"]]);
+
+  broken(); // no other order fits, so we say that it does not work
+  assert.equal((await call("/demo", { reason: "COD_NOT_READY", language: "en" })).status, 503);
 });
 
 test("only a few practice orders a minute, so the TMS has room for real customers", async (t) => {

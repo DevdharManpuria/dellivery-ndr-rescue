@@ -1,6 +1,7 @@
 import { startConversation, type Services } from "./agent/conversation.ts";
 import type { Language } from "./agent/language.ts";
 import { saveNdrs } from "./ndr-feed.ts";
+import { TmsUnavailable } from "./tms/client.ts";
 
 // Practice orders: a visitor plays the customer of a delivery that just failed. The TMS makes a real
 // test order for it, so everything after that is the same as for any other customer.
@@ -18,12 +19,36 @@ export async function startDemo(services: Services, reason: DemoReason, language
   if (startedAt.length >= PER_MINUTE) return undefined;
   startedAt.push(Date.now());
 
-  const { db, accounts } = services;
+  const ndrId = await newOrder(services, reason, language).catch(async (error) => {
+    const borrowed = error instanceof TmsUnavailable && (await borrowOrder(services, reason, language));
+    if (!borrowed) throw error;
+    return borrowed;
+  });
+  // The TMS also calls our webhook for a new order. Whoever comes second finds the same conversation.
+  return (await startConversation(services, ndrId)).id;
+}
+
+async function newOrder({ db, accounts }: Services, reason: DemoReason, language: Language): Promise<string> {
   const ndr = await accounts.own.createTestNdr({ reason_code: reason, language, customer_name: CUSTOMERS[language] });
   await saveNdrs(db, [ndr]);
   await db.query("update ndrs set is_demo = true where ndr_id = $1", [ndr.ndr_id]);
-  // The TMS also calls our webhook for this order. Whoever comes second finds the same conversation.
-  return (await startConversation(services, ndr.ndr_id)).id;
+  return ndr.ndr_id;
+}
+
+// Sometimes the TMS works but cannot make new test orders. Then a visitor gets an old failed delivery of the
+// sandbox: too old for the agent to contact, and nobody was ever messaged about it. The TMS knows it too.
+async function borrowOrder({ db, now = () => new Date() }: Services, reason: DemoReason, language: Language): Promise<string | undefined> {
+  const { rows: [row] } = await db.query<{ ndr_id: string }>(
+    `update ndrs set is_demo = true, preferred_language = $2 where ndr_id = (
+       select ndr_id from ndrs n
+       where account_id is null and not is_demo and reason_code = $1 and attempted_at < $3::timestamptz - make_interval(days => 2)
+         and not exists (select from conversations where ndr_id = n.ndr_id)
+         and not exists (select from opt_outs where phone = n.customer_phone)
+       order by attempted_at desc limit 1 for update skip locked -- two visitors never get the same one
+     ) returning ndr_id`,
+    [reason, language, now().toISOString()],
+  );
+  return row?.ndr_id;
 }
 
 // Things to try, for visitors who do not know what to write.

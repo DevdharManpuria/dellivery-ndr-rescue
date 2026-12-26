@@ -320,3 +320,11 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Bad connection:** the message stays in the box, and sending it again never delivers it twice.
 - **Tested:** 13 new tests, plus two browsers next to each other, one as the customer and one as the desk.
 - **Look at:** `src/desk/takeover.ts`, `test/takeover.test.ts`, `migrations/007_takeover.sql`
+
+## 29. Practice chats also work when the TMS cannot make test orders
+
+- **What we saw on 26 December:** the sandbox gave error 500 on every new test order. Everything else in it still worked. Nobody could start a practice chat.
+- **Now:** if a new order fails, the visitor gets an old failed delivery from the sandbox with the same reason. One that is too old for the agent to contact, and that nobody was messaged about.
+- **Still real:** the TMS knows these orders, so bookings are saved there as usual.
+- **Two visitors never get the same one,** the database locks the row while choosing.
+- **Look at:** `borrowOrder` in `src/demo.ts`, `test/chat-api.test.ts`
