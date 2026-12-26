@@ -3,10 +3,10 @@ import { withLock } from "../lock.ts";
 import { logError } from "../pii.ts";
 import { addEvent } from "../timeline.ts";
 import type { TmsAccounts } from "../tms/accounts.ts";
-import { type Write, writeBack } from "../tms/write-back.ts";
+import { writeBack } from "../tms/write-back.ts";
 import type { AiReader } from "./ai.ts";
 import { readWithRules } from "./rules.ts";
-import { type Memory, openConversation, type Order, type Outcome, questionInWords, takeTurn, type Turn } from "./flow.ts";
+import { type Memory, openConversation, type Order, type Outcome, questionInWords, takeTurn, type Tools, type Turn } from "./flow.ts";
 import type { Language } from "./language.ts";
 import { replies } from "./replies/index.ts";
 import { type Reading, understand } from "./understand.ts";
@@ -42,6 +42,7 @@ export interface ConversationRow extends NdrRow {
   data: Pick<Memory, "heardLanguage" | "form" | "saved" | "stuck">;
   outcome: Outcome | null;
   handled_by: "agent" | "human";
+  handler: string | null; // who at the desk is answering
 }
 
 export interface Started {
@@ -109,11 +110,17 @@ export function receiveMessage(services: Services, id: string, message: string, 
     // A person is answering, so the agent stays quiet. Except for STOP, which must always work.
     if (row.handled_by === "human" && !readWithRules(text).signals.includes("stop")) return [];
 
-    const before = toMemory(row);
-    const turn = await think(services, row, before, text);
-    await saveTurn(db, row, before, turn, now());
-    return turn.reply ? [turn.reply] : [];
+    return answer(services, row, text);
   });
+}
+
+// The agent reads a saved message, acts and replies. Only call this while holding the conversation's lock.
+export async function answer(services: Services, row: ConversationRow, text: string): Promise<string[]> {
+  const { db, now = () => new Date() } = services;
+  const before = toMemory(row);
+  const turn = await think(services, row, before, text);
+  await saveTurn(db, row, before, turn, now());
+  return turn.reply ? [turn.reply] : [];
 }
 
 // Gives false for a message we have already answered: the page sent it again because our answer got lost.
@@ -138,16 +145,22 @@ export function toMemory({ data, language, state, outcome }: ConversationRow): M
   return { ...data, language, asked: state, ...(outcome && { outcome }) };
 }
 
-async function think({ db, accounts, ai, now = () => new Date() }: Services, row: ConversationRow, before: Memory, text: string): Promise<Turn> {
+// What the agent or a person can do in the TMS for this conversation.
+export async function toolsFor({ db, accounts }: Services, row: ConversationRow, actor: "agent" | "human"): Promise<Tools> {
   const tms = await accounts.forId(row.account_id);
-  const tools = {
-    isServiceable: (pincode: string) => tms.isServiceable(pincode),
-    write: async (write: Write) => {
+  return {
+    isServiceable: (pincode) => tms.isServiceable(pincode),
+    write: async (write) => {
       // Test and practice orders share one phone number, so a STOP from one may not silence the others.
       if (write.action === "opt-out" && row.account_id === null && !row.is_demo) await rememberOptOut(db, row); // ours first, in case the TMS is down
-      return writeBack(db, tms, { awb: row.awb, conversationId: row.id }, write);
+      return writeBack(db, tms, { awb: row.awb, conversationId: row.id }, write, actor);
     },
   };
+}
+
+async function think(services: Services, row: ConversationRow, before: Memory, text: string): Promise<Turn> {
+  const { db, ai, now = () => new Date() } = services;
+  const tools = await toolsFor(services, row, "agent");
   try {
     const reading = await understand(text, {
       customer: { name: row.customer_name, addressLine: row.address.line1 },
@@ -163,7 +176,7 @@ async function think({ db, accounts, ai, now = () => new Date() }: Services, row
   }
 }
 
-async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, reply, reason }: Turn, now: Date): Promise<void> {
+export async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, reply, reason }: Turn, now: Date, sender = "agent"): Promise<void> {
   const { language, asked, outcome, ...data } = memory;
   const isDone = outcome === "rescheduled" || outcome === "returned";
   await db.query(
@@ -172,8 +185,8 @@ async function saveTurn(db: Db, row: ConversationRow, before: Memory, { memory, 
          resolved_at = case when $6 then coalesce(resolved_at, $8) end
        where id = $1
      )
-     insert into messages (conversation_id, sender, text, created_at) select $1, 'agent', $7, $8 where $7::text is not null`,
-    [row.id, language, asked, JSON.stringify(data), outcome ?? null, isDone, reply ?? null, now.toISOString()],
+     insert into messages (conversation_id, sender, text, created_at) select $1, $9, $7, $8 where $7::text is not null`,
+    [row.id, language, asked, JSON.stringify(data), outcome ?? null, isDone, reply ?? null, now.toISOString(), sender],
   );
   const event = { handed_over: "HANDED_TO_OPS", closed: "CLOSED_POLITELY" }[outcome as string];
   if (event && outcome !== before.outcome) await addEvent(db, row.awb, { type: event, actor: "agent", detail: reason && { reason } });

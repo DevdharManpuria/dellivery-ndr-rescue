@@ -18,7 +18,7 @@ write-back to the TMS.
 
 ## Look at it as the ops desk
 
-Open `/desk` and choose "Look around as a guest". Guests see every chat, without phone numbers and addresses.
+Open `/desk` and choose "Look around as a guest". Guests see every chat, without phone numbers and addresses, and can take over practice orders.
 The desk itself signs in with `DESK_PASSWORD`. A practice chat has a link to its own page on the desk.
 
 ## Test hooks

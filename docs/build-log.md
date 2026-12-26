@@ -306,3 +306,17 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Tested in a real browser:** guest and desk, phone and computer, lost connection, HTML as a message, very long names.
 - **A bug our check missed:** on a phone the whole page slid sideways. Only the screenshot showed it. Now there is a check for it.
 - **Look at:** `web/desk.ts`, `web/desk-words.ts`, `web/assets/desk.css`
+
+## 28. A person takes over
+
+- **What:** "Take over this chat" on the desk. The agent goes silent, and the customer sees messages from "Dellivery team".
+- **One person at a time:** the console shows who is answering. Somebody else can take the chat over on purpose, and that is on the timeline.
+- **STOP wins from everyone.** The desk's messages wait for the same lock as the customer's. So a STOP in the same second blocks the message. STOP on one order also blocks the desk on the customer's other orders.
+- **Save agreement:** new day, new address, online payment or return. Same checks, same idempotent TMS writes and same confirmation in the customer's language as the agent. The timeline says "by the desk".
+- **After a booking the agent looks after the chat again,** so no chat is forgotten when a person moves on.
+- **Give back:** if the customer wrote something in the meantime, the agent answers it right away.
+- **Discount warning:** "10% off", "refund" or "free" needs a second click. A person at the desk once promised 10%, and the brand sent Dellivery the bill.
+- **Guests** can take over practice orders only. The server checks this, not only the screen.
+- **Bad connection:** the message stays in the box, and sending it again never delivers it twice.
+- **Tested:** 13 new tests, plus two browsers next to each other, one as the customer and one as the desk.
+- **Look at:** `src/desk/takeover.ts`, `test/takeover.test.ts`, `migrations/007_takeover.sql`

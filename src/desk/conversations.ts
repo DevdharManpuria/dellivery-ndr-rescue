@@ -1,4 +1,5 @@
 import type { Language } from "../agent/language.ts";
+import { openDays, openSlots } from "../agent/delivery.ts";
 import { replies } from "../agent/replies/index.ts";
 import { type Db, isoTime } from "../db.ts";
 import { maskPii } from "../pii.ts";
@@ -8,15 +9,16 @@ import type { Viewer } from "./session.ts";
 // What the ops desk sees. The console never gets the conversation id: whoever has it can open the
 // customer's chat page and write as the customer. It uses `ref` instead: failed delivery + round.
 
-export type Status = "needs_person" | "working" | "rescued" | "returned" | "opted_out" | "closed";
+export type Status = "needs_person" | "with_desk" | "working" | "rescued" | "returned" | "opted_out" | "closed";
 export type Source = "customer" | "practice" | "test";
 
 const VIEWS = {
   needs_person: ["needs_person"],
+  with_desk: ["with_desk"],
   working: ["working"],
   rescued: ["rescued"],
   not_rescued: ["returned", "opted_out", "closed"],
-  all: ["needs_person", "working", "rescued", "returned", "opted_out", "closed"],
+  all: ["needs_person", "with_desk", "working", "rescued", "returned", "opted_out", "closed"],
 } satisfies Record<string, Status[]>;
 export type View = keyof typeof VIEWS;
 export const isView = (value: string): value is View => Object.hasOwn(VIEWS, value);
@@ -38,6 +40,9 @@ interface Summary {
   status: Status;
   reason_code: string; // why the delivery failed
   handover: string | null; // why the agent asked for a person
+  handler: string | null; // who at the desk is answering
+  is_mine: boolean; // the viewer is the one answering
+  is_waiting: boolean; // the customer wrote last, and a person has to answer
   language: Language;
 }
 
@@ -63,12 +68,15 @@ export interface DeskConversation extends Summary {
   messages: { id: number; sender: Sender; text: string; at: string }[];
   events: { type: string; actor: Actor; detail: Record<string, unknown>; at: string }[];
   waiting: { action: string; body: Record<string, string> }[]; // decided, but not in the TMS yet
+  blocked: string | null; // why the viewer cannot take over
+  times: { date: string; slots: string[] }[]; // when we can still deliver
 }
 
 type Sender = "customer" | "agent" | "human";
-type Found = Summary & Pick<DeskConversation, "awb" | "amount" | "payment" | "attempt_no" | "courier_remark"> & {
+export type Found = Summary & Pick<DeskConversation, "awb" | "amount" | "payment" | "attempt_no" | "courier_remark"> & {
   id: string;
   phone: string;
+  is_stopped: boolean; // said STOP, on this order or on another one
   address: Address;
   address_words: string[];
   items: { name: string; qty: number }[];
@@ -82,9 +90,13 @@ interface Address {
 
 // A booking counts as rescued only once it is in the TMS. Until then the agent is still working on it.
 const FOUND = `select c.id, n.ndr_id || '-' || c.round as ref, n.awb, n.brand, n.customer_name as name, n.customer_phone as phone,
-    n.reason_code, n.courier_remark, n.attempt_no, n.items, n.cod_amount as amount, n.payment_mode as payment, c.language, c.created_at,
+    n.reason_code, n.courier_remark, n.attempt_no, n.items, n.cod_amount as amount, n.payment_mode as payment, c.language, c.created_at, c.handler,
+    coalesce(c.outcome = 'opted_out', false) or (n.account_id is null and not n.is_demo and exists (select from opt_outs where phone = n.customer_phone)) as is_stopped,
+    c.handled_by = 'human' and coalesce((select sender = 'customer' from messages where conversation_id = c.id order by id desc limit 1), false) as is_waiting,
     case when n.is_demo then 'practice' when n.account_id is not null then 'test' else 'customer' end as source,
-    case when c.outcome = 'handed_over' then 'needs_person'
+    case when c.outcome = 'opted_out' then 'opted_out'
+      when c.handled_by = 'human' then 'with_desk'
+      when c.outcome = 'handed_over' then 'needs_person'
       when c.outcome is null then 'working'
       when c.outcome in ('rescheduled', 'returned') and exists (select from tms_writes where conversation_id = c.id and status = 'pending') then 'working'
       when c.outcome = 'rescheduled' then 'rescued'
@@ -119,10 +131,10 @@ export async function listConversations(db: Db, viewer: Viewer, { view, search, 
        from f ${HANDOVER},
        lateral (select coalesce(max(created_at), f.created_at) as last_at from messages where conversation_id = f.id) last
        where status = any($5::text[])
-       -- people who are waiting for an answer come before people who never wrote back
-       order by ($6 and handover is not distinct from 'no_reply'), last_at desc, f.id
+       -- people who are waiting for an answer come first
+       order by case $6 when 'needs_person' then handover is not distinct from 'no_reply' when 'with_desk' then not is_waiting else false end, last_at desc, f.id
        limit $7`,
-      [...filters, VIEWS[view], view === "needs_person", limit],
+      [...filters, VIEWS[view], view, limit],
     ),
     db.query<{ status: Status; count: number }>(`${matching} select status, count(*)::int as count from f group by status`, filters),
   ]);
@@ -134,8 +146,19 @@ export async function listConversations(db: Db, viewer: Viewer, { view, search, 
   };
 }
 
-export async function findConversation(db: Db, viewer: Viewer, ref: string): Promise<DeskConversation | undefined> {
-  const { rows: [row] } = await db.query<Found>(`select f.*, handover from (${FOUND}) f ${HANDOVER} where ref = $1`, [ref]);
+export async function findRow(db: Db, ref: string): Promise<Found | undefined> {
+  const { rows } = await db.query<Found>(`select f.*, handover from (${FOUND}) f ${HANDOVER} where ref = $1`, [ref]);
+  return rows[0];
+}
+
+export function whyBlocked({ role }: Viewer, { source, is_stopped }: Found): string | null {
+  if (is_stopped) return "This customer said STOP, so nobody may write to them.";
+  if (role === "guest" && source !== "practice") return "Guests can take over practice orders only.";
+  return null;
+}
+
+export async function findConversation(db: Db, viewer: Viewer, ref: string, now: Date): Promise<DeskConversation | undefined> {
+  const row = await findRow(db, ref);
   if (!row) return undefined;
   const [{ rows: messages }, events, { rows: waiting }] = await Promise.all([
     db.query<DeskConversation["messages"][number]>(`select id::int, sender, text, ${isoTime("created_at")} as at from messages where conversation_id = $1 order by id`, [row.id]),
@@ -155,15 +178,25 @@ export async function findConversation(db: Db, viewer: Viewer, ref: string): Pro
     attempt_no: row.attempt_no,
     courier_remark: row.courier_remark && textFor(viewer, row, "customer", row.courier_remark),
     messages: messages.map((message) => ({ ...message, text: textFor(viewer, row, message.sender, message.text) })),
-    events: events.map((event) => ({ ...event, at: event.at.toISOString() })),
+    events: events.map(({ at, detail, ...event }) => ({ ...event, at: at.toISOString(), detail: "by" in detail ? { by: staffName(viewer, String(detail.by)) } : detail })),
     waiting: waiting.map(({ action, body }) => ({ action, body: isDesk || action !== "address" ? body : {} })),
+    blocked: whyBlocked(viewer, row),
+    times: openDays(now).map((date) => ({ date, slots: openSlots(date, now) })),
   };
 }
 
 // Only the fields a console may have. The conversation id stays behind.
-function toSummary({ ref, name, brand, source, status, reason_code, handover, language }: Found, viewer: Viewer): Summary {
-  return { ref, name: viewer.role === "desk" ? name : shortName(name), brand, source, status, reason_code, handover, language };
+function toSummary({ ref, name, brand, source, status, reason_code, handover, handler, is_waiting, language }: Found, viewer: Viewer): Summary {
+  return {
+    ref, brand, source, status, reason_code, handover, is_waiting, language,
+    name: viewer.role === "desk" ? name : shortName(name),
+    handler: handler && staffName(viewer, handler),
+    is_mine: handler === viewer.name,
+  };
 }
+
+// The names of our own people are not for guests either.
+const staffName = (viewer: Viewer, name: string) => (viewer.role === "desk" || name === viewer.name ? name : "The desk");
 
 function shortName(name: string): string {
   const [first = "", ...others] = name.split(" ");

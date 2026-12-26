@@ -6,6 +6,7 @@ type Codes = Record<string, string>;
 
 export const STATUS: Record<Status, string> = {
   needs_person: "Needs a person",
+  with_desk: "With the desk",
   working: "Agent is on it",
   rescued: "Rescued",
   returned: "Goes back to the brand",
@@ -34,25 +35,48 @@ export const SOURCE: Codes = { customer: "", practice: "Practice order", test: "
 
 export const NOBODY: Record<View, string> = {
   needs_person: "Nobody is waiting for a person.",
+  with_desk: "Nobody at the desk has a chat open.",
   working: "The agent has no open conversations.",
   rescued: "No rescued orders yet.",
   not_rescued: "No lost orders.",
   all: "No conversations yet.",
 };
 
+// What saving an agreement does, so nobody is surprised.
+export const EFFECT: Codes = {
+  time: "The customer gets a confirmation. Then the agent looks after the chat again.",
+  address: "The customer gets a confirmation and is asked for a day. The courier only comes back when a day is booked.",
+  pay_online: "The TMS sends the customer a payment link. A day still has to be booked.",
+  send_back: "The parcel goes back to the brand, and the customer gets a confirmation. Only do this when the customer is sure.",
+};
+
+export const sentenceDay = (date: string) => longDay(`${date}T12:00:00+05:30`);
+
 const WRITES: Codes = { reattempt: "New delivery", address: "New address", "payment-mode": "Online payment", rto: "Return to the brand", "opt-out": "STOP" };
 
-export const statusOf = ({ status, handover }: Pick<DeskRow, "status" | "handover">) => (handover && HANDOVER[handover]) || STATUS[status];
+export function statusOf({ status, handover, handler, is_mine: isMine, is_waiting: isWaiting }: Pick<DeskRow, "status" | "handover" | "handler" | "is_mine" | "is_waiting">): string {
+  if (status === "with_desk" && isMine) return isWaiting ? "Waiting for you" : "You are answering";
+  if (status === "with_desk" && handler) return isWaiting ? `Waiting for ${inSentence(handler)}` : `${handler} is answering`;
+  return (handover && HANDOVER[handover]) || STATUS[status];
+}
 
-const dayAndSlot = ({ date, slot }: Record<string, unknown>) => `${longDay(`${date}T12:00:00+05:30`)}, ${slot}`;
+export const inSentence = (handler: string) => (handler === "The desk" ? "the desk" : handler);
+
+const dayAndSlot = ({ date, slot }: Record<string, unknown>) => `${sentenceDay(String(date))}, ${slot}`;
 
 export const waitingFor = ({ action, body }: DeskConversation["waiting"][number]) =>
   action === "reattempt" ? `${WRITES[action]}: ${dayAndSlot(body)}` : (WRITES[action] ?? action);
 
 // One line on the timeline: what happened, and the detail that matters.
-export function describeEvent({ type, detail }: Pick<DeskConversation["events"][number], "type" | "detail">): [what: string, detail: string] {
-  const { reason, language, pincode, action, code } = detail as Codes;
+export function describeEvent({ type, detail, actor }: Pick<DeskConversation["events"][number], "type" | "detail"> & { actor?: string }): [what: string, detail: string] {
+  const { reason, language, pincode, action, code, by } = detail as Codes;
+  if (actor === "human" && !by) {
+    const [what, more] = describeEvent({ type, detail });
+    return [`${what} by the desk`, more];
+  }
   switch (type) {
+    case "TAKEN_OVER": return [`${by} took over the chat`, "The agent is silent"];
+    case "GIVEN_BACK": return [`${by} gave the chat back`, "The agent answers again"];
     case "DELIVERY_FAILED": return ["Delivery failed", REASON[reason!] ?? reason ?? ""];
     case "CUSTOMER_CONTACTED": return ["Agent wrote to the customer", `In ${LANGUAGE[language!] ?? language}`];
     case "REMINDER_SENT": return ["Agent sent the one reminder", ""];

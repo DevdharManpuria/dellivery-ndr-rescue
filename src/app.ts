@@ -39,7 +39,7 @@ export function createApp({ services, sessions, webhookPath, hasEvalHooks = fals
   });
 
   if (hasEvalHooks) app.use("/api/eval", evalHooks(services));
-  app.use("/api/desk", deskApi(services.db, sessions));
+  app.use("/api/desk", deskApi(services, sessions));
   app.use("/api", chatApi(services));
   app.use(pages());
   app.use(onError);

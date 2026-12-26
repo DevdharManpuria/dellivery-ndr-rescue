@@ -362,6 +362,12 @@ async function carryOut(chat: Chat, tools: Tools): Promise<Turn> {
   return { memory, reply: notes.join(" ") };
 }
 
+// A person at the desk agreed on something with the customer. Same writes and same sentences as the agent.
+export function saveForDesk(order: Order, before: Memory, form: Form, tools: Tools, now: Date): Promise<Turn> {
+  const memory = { ...structuredClone(before), form };
+  return carryOut({ order, memory, say: replies[memory.language], notes: [], now }, tools);
+}
+
 // No arguing and nothing written to the TMS. If they are still angry after this, we stay silent.
 function closePolitely({ memory, say }: Chat): Turn {
   if (memory.outcome === "closed") return { memory };

@@ -59,7 +59,7 @@ export async function handSilentToOps(services: Services): Promise<number> {
 // Conversations where we spoke last and the customer has been silent for WAIT_MINUTES.
 async function forEachSilent({ db, now = () => new Date() }: Services, condition: string, job: (row: ConversationRow) => Promise<void>): Promise<number> {
   const isSilent = `outcome is null and handled_by = 'agent' and ${condition} and (
-    select sender = 'agent' and created_at < $1::timestamptz - make_interval(mins => ${WAIT_MINUTES})
+    select sender <> 'customer' and created_at < $1::timestamptz - make_interval(mins => ${WAIT_MINUTES})
     from messages where conversation_id = c.id order by id desc limit 1)`;
   const time = now().toISOString();
   const { rows } = await db.query<{ id: string }>(`select id from conversations c where ${isSilent} order by created_at limit ${BATCH}`, [time]);

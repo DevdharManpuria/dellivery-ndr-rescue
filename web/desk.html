@@ -26,7 +26,7 @@
           <p class="problem" role="alert"></p>
         </form>
         <button class="guest" type="button">Look around as a guest</button>
-        <p>Guests see every chat, without phone numbers and addresses.</p>
+        <p>Guests see every chat, without phone numbers and addresses. They can take over practice orders.</p>
       </div>
     </div>
   </main>
@@ -44,6 +44,7 @@
       <fieldset class="views">
         <legend class="visually-hidden">Show</legend>
         <label><input type="radio" name="view" value="needs_person" checked> Needs a person <output data-count="needs_person"></output></label>
+        <label><input type="radio" name="view" value="with_desk"> With the desk <output data-count="with_desk"></output></label>
         <label><input type="radio" name="view" value="working"> Agent at work <output data-count="working"></output></label>
         <label><input type="radio" name="view" value="rescued"> Rescued <output data-count="rescued"></output></label>
         <label><input type="radio" name="view" value="not_rescued"> Not rescued <output data-count="not_rescued"></output></label>
@@ -82,6 +83,21 @@
         <button class="facts-button" type="button" popovertarget="facts">Shipment</button>
       </header>
       <ol class="messages" role="log" aria-label="Messages" tabindex="0" hidden></ol>
+      <footer class="answer" hidden>
+        <div class="who">
+          <p></p>
+          <button class="take-over" type="button">Take over this chat</button>
+          <button class="agree-button" type="button">Save agreement</button>
+          <button class="give-back" type="button" aria-label="Give back to the agent">Give back</button>
+        </div>
+        <p class="problem" role="alert"></p>
+        <button class="insist" type="button" hidden>Send it anyway</button>
+        <form class="composer" id="write">
+          <label class="visually-hidden" for="reply">Your message to the customer</label>
+          <textarea id="reply" rows="1" maxlength="2000" placeholder="Write to the customer" autocomplete="off"></textarea>
+          <button aria-label="Send message"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3.5 20.5 21.5 12 3.5 3.5l2.4 7 8.1 1.5-8.1 1.5z" fill="currentColor"/></svg></button>
+        </form>
+      </footer>
       <aside class="facts" id="facts" popover hidden>
         <button class="close" type="button" popovertarget="facts" popovertargetaction="hide">Close</button>
         <h3>Shipment</h3>
@@ -92,5 +108,35 @@
       </aside>
     </main>
   </div>
+
+  <dialog class="agree" aria-labelledby="agree-title">
+    <form id="agree">
+      <h2 id="agree-title">What did you agree?</h2>
+      <fieldset class="kinds">
+        <legend class="visually-hidden">Kind of agreement</legend>
+        <label><input type="radio" name="kind" value="time" checked> New delivery</label>
+        <label><input type="radio" name="kind" value="address"> New address</label>
+        <label><input type="radio" name="kind" value="pay_online"> Online payment</label>
+        <label><input type="radio" name="kind" value="send_back"> Return to the brand</label>
+      </fieldset>
+      <fieldset data-kind="time" class="fields">
+        <legend class="visually-hidden">New delivery</legend>
+        <label>Day <select name="date"></select></label>
+        <label>Time <select name="slot"></select></label>
+      </fieldset>
+      <fieldset data-kind="address" class="fields">
+        <legend class="visually-hidden">New address</legend>
+        <label>House number and street <input name="line1" maxlength="200" autocomplete="off"></label>
+        <label>Landmark <input name="landmark" maxlength="200" autocomplete="off"></label>
+        <label>Pincode <input name="pincode" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+      </fieldset>
+      <p class="effect"></p>
+      <p class="problem" role="alert"></p>
+      <div class="actions">
+        <button class="main-button">Save in the TMS</button>
+        <button class="cancel" type="button">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

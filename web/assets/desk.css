@@ -81,7 +81,7 @@
 
 .status { font-weight: 600; color: var(--door); }
 .status[data-status="needs_person"] { color: #8e1f2f; }
-.status[data-status="working"] { color: var(--ink); }
+.status[data-status="working"], .status[data-status="with_desk"] { color: var(--ink); }
 .status[data-status="returned"], .status[data-status="opted_out"], .status[data-status="closed"] { color: var(--quiet); }
 
 .nobody { padding: 2rem 1.5rem 1rem; color: var(--quiet); }
@@ -92,7 +92,7 @@
 
 .record {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 21rem;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 21rem;
   min-width: 0;
   min-height: 0;
   background: #d3dfdb;
@@ -108,6 +108,43 @@
 .record .messages:focus-visible { outline-offset: -3px; }
 .record .message { max-width: min(85%, 34rem); }
 .record .mine time::after { content: none; } /* read ticks are for the customer's page */
+
+/* ---- Answering instead of the agent */
+
+.answer { grid-column: 1; min-width: 0; padding: 0.75rem 1.5rem 1.25rem; background: #bfd0cb; }
+.who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.who p { flex: 1 1 11rem; line-height: 1.3; }
+.who button, .insist, .agree .cancel {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: var(--ink);
+  font-weight: 600;
+  transition: scale 140ms var(--ease-out), background-color 120ms;
+}
+.who .take-over { background: var(--ink); color: #fff; }
+.who button:active, .insist:active, .agree .cancel:active { scale: 0.97; }
+.answer button:disabled { opacity: 0.6; cursor: progress; }
+.answer .problem { margin-top: 0.75rem; }
+.answer .insist { margin-top: 0.5rem; }
+.answer .composer { margin-top: 0.75rem; }
+
+.agree { width: min(100% - 2rem, 27rem); max-height: calc(100dvh - 2rem); margin: auto; padding: 1.5rem; border: 0; border-radius: 1.25rem; background: var(--card); color: var(--ink); }
+.agree::backdrop { background: rgb(18 59 56 / 0.75); }
+.agree h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+.agree fieldset { min-width: 0; padding: 0; border: 0; }
+.kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 1rem; }
+.kinds label { position: relative; display: flex; align-items: center; min-height: 2.75rem; padding: 0.25rem 0.9rem; border-radius: 0.5rem; box-shadow: inset 0 0 0 1.5px rgb(34 56 140 / 0.4); font-weight: 600; line-height: 1.2; cursor: pointer; }
+.kinds input { position: absolute; opacity: 0; }
+.kinds label:has(:checked) { background: var(--ink); box-shadow: none; color: #fff; }
+.kinds label:has(:focus-visible) { outline: 3px solid var(--brass); outline-offset: 2px; }
+.fields label { display: block; margin-top: 0.9rem; font-weight: 600; }
+.fields :is(input, select) { display: block; width: 100%; min-height: 2.75rem; margin-top: 0.2rem; padding: 0 0.75rem; border: 0; border-radius: 0.5rem; background: #fff; color: var(--text); font: inherit; font-weight: 400; }
+.agree .effect { margin-top: 1.1rem; line-height: 1.35; }
+.agree .problem { margin-top: 0.75rem; }
+.actions { display: flex; gap: 0.75rem; margin-top: 1.25rem; }
+.actions .main-button { flex: 1; width: auto; min-height: 2.75rem; margin: 0; }
 
 .facts {
   grid-area: 1 / 2 / -1 / 3;
@@ -156,6 +193,8 @@
 @media (hover: hover) and (pointer: fine) {
   .views label:hover:not(:has(:checked)) { background: var(--door-light); }
   .bar button:hover { background: var(--door); }
+  .who button:hover, .insist:hover, .agree .cancel:hover { background: var(--card-light); }
+  .who .take-over:hover { background: #1a2c70; }
   .row:hover:not([aria-current]) { background: #eff4f2; }
   .sign-in .guest:hover { background: rgb(34 56 140 / 0.09); }
 }
@@ -188,5 +227,7 @@
   .has-record .record > header { padding: calc(0.5rem + env(safe-area-inset-top, 0px)) 0.75rem 0.5rem 0.25rem; background: var(--door-dark); color: #fff; }
   .has-record .record > header .status { color: #cfe0dc; }
   .back { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 0.5rem; color: inherit; }
-  .record .messages { padding: 1rem 0.75rem calc(1rem + env(safe-area-inset-bottom, 0px)); }
+  .record .messages { padding: 1rem 0.75rem; }
+  .answer { padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+  .who button { flex: 1 1 auto; }
 }

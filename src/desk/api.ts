@@ -1,8 +1,10 @@
 import express from "express";
-import type { Db } from "../db.ts";
-import { fail, isText } from "../http.ts";
+import type { Services } from "../agent/conversation.ts";
+import { fail, isText, isUuid } from "../http.ts";
+import { TmsUnavailable } from "../tms/client.ts";
 import { findConversation, type DeskConversation, type DeskList, isView, listConversations } from "./conversations.ts";
 import { COOKIE, type Sessions, type Viewer } from "./session.ts";
+import { type Agreement, giveBack, Refused, saveAgreement, sendAsDesk, takeOver } from "./takeover.ts";
 
 export interface DeskPage extends DeskList {
   viewer: Viewer;
@@ -11,7 +13,8 @@ export interface DeskPage extends DeskList {
 const MAX_ROWS = 500;
 
 // What the ops console uses. Everything after sign-in needs the cookie.
-export function deskApi(db: Db, sessions: Sessions) {
+export function deskApi(services: Services, sessions: Sessions) {
+  const { db, now = () => new Date() } = services;
   const router = express.Router();
   router.use((_req, res, next) => {
     res.set("Cache-Control", "no-store"); // customer data must not stay behind on a shared computer
@@ -56,10 +59,38 @@ export function deskApi(db: Db, sessions: Sessions) {
   });
 
   router.get("/conversations/:ref", async (req, res) => {
-    const conversation = await findConversation(db, res.locals.viewer as Viewer, req.params.ref);
+    const conversation = await findConversation(db, res.locals.viewer as Viewer, req.params.ref, now());
     if (!conversation) return fail(res, 404, "Unknown conversation");
     res.json(conversation satisfies DeskConversation);
   });
+
+  // The steps of a takeover. Each one gives false when the conversation does not exist.
+  type Step = (viewer: Viewer, ref: string, body: Record<string, unknown>) => Promise<boolean>;
+  const steps: Record<string, Step> = {
+    "take-over": (viewer, ref) => takeOver(services, viewer, ref),
+    "give-back": (viewer, ref) => giveBack(services, viewer, ref),
+    messages: async (viewer, ref, { text, client_id: clientId, is_sure: isSure }) => {
+      if (!isText(text) || !isUuid(clientId)) throw new Refused("Write a message first.");
+      return sendAsDesk(services, viewer, ref, text, clientId, isSure === true);
+    },
+    agreement: async (viewer, ref, body) => {
+      if (!["time", "address", "pay_online", "send_back"].includes(String(body.kind))) throw new Refused("Choose what you agreed.");
+      return saveAgreement(services, viewer, ref, body as Agreement);
+    },
+  };
+  for (const [name, step] of Object.entries(steps)) {
+    router.post(`/conversations/:ref/${name}`, async (req, res) => {
+      try {
+        const isDone = await step(res.locals.viewer as Viewer, req.params.ref!, (req.body ?? {}) as Record<string, unknown>);
+        if (!isDone) return fail(res, 404, "Unknown conversation");
+        res.sendStatus(204);
+      } catch (error) {
+        if (error instanceof Refused) return void res.status(409).json({ error: error.message, can_insist: error.canInsist });
+        if (error instanceof TmsUnavailable) return fail(res, 503, "The TMS is not answering. Try again in a minute.");
+        throw error;
+      }
+    });
+  }
 
   return router;
 }

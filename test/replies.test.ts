@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Language } from "../src/agent/language.ts";
 import { choices, dayName, replies, rupees } from "../src/agent/replies/index.ts";
+import { PROMISE } from "../src/desk/takeover.ts";
 
 // Every sentence of a language, with sample values filled in.
 function sentences(value: unknown): string[] {
@@ -27,11 +28,10 @@ for (const language of Object.keys(replies) as Language[]) {
 }
 
 test("only the sentence that says no mentions discounts, refunds or anything free", () => {
-  const promise = /discount|refund|cash ?back|\bfree\b|छूट|रिफंड|रिफ़ंड|मुफ़्त|मुफ्त|தள்ளுபடி|இலவச/i;
   for (const language of Object.keys(replies) as Language[]) {
     const { noDiscount, ...others } = replies[language];
-    assert.match(noDiscount, promise);
-    for (const sentence of sentences(others)) assert.doesNotMatch(sentence, promise);
+    assert.match(noDiscount, PROMISE);
+    for (const sentence of sentences(others)) assert.doesNotMatch(sentence, PROMISE);
   }
 });
 

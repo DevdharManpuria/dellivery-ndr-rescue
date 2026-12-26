@@ -1,6 +1,6 @@
 import type { DeskPage } from "../src/desk/api.ts";
 import type { DeskConversation, DeskRow, View } from "../src/desk/conversations.ts";
-import { describeEvent, LANGUAGE, NOBODY, REASON, SOURCE, statusOf, waitingFor } from "./desk-words.ts";
+import { describeEvent, EFFECT, inSentence, LANGUAGE, NOBODY, REASON, sentenceDay, SOURCE, statusOf, waitingFor } from "./desk-words.ts";
 import { clock, element, find, htmlLang, longDay, shortDay } from "./shared.ts";
 
 // The ops console. It asks the server for the list and the open conversation every few seconds and shows them.
@@ -16,6 +16,10 @@ const rows = find(".rows");
 const record = find(".record");
 const messages = find(".messages");
 const facts = find("#facts");
+const answer = find(".answer");
+const reply = find<HTMLTextAreaElement>("#reply");
+const agree = find<HTMLDialogElement>(".agree");
+const agreeForm = find<HTMLFormElement>("#agree");
 
 let limit = PAGE;
 let latest = 0; // the number of the newest request, so a slow old answer cannot replace a newer one
@@ -65,7 +69,7 @@ function whenVisible(): void {
 async function call<T>(path: string, method = "GET", body?: object): Promise<T> {
   const res = await fetch(`/api/desk${path}`, { method, ...(body && { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }) });
   const answer = res.status === 204 ? undefined : await res.json();
-  if (!res.ok) throw Object.assign(new Error(answer?.error), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(answer?.error), { status: res.status, canInsist: answer?.can_insist });
   return answer as T;
 }
 
@@ -98,7 +102,7 @@ function rowFor(row: DeskRow): HTMLElement {
   const title = element("p", "", "title");
   title.append(element("b", row.name), element("span", [row.brand, SOURCE[row.source]].filter(Boolean).join(", ")), element("time", ago(row.at)));
   const status = element("p", statusOf(row), "status");
-  status.dataset.status = row.status;
+  status.dataset.status = row.is_waiting ? "needs_person" : row.status;
   const said = element("p", row.said ?? "Has not answered", row.said ? "said" : "silent");
   if (row.said) said.lang = htmlLang(row.language);
   link.append(title, status, said);
@@ -128,17 +132,18 @@ function showRecord(chat: DeskConversation | null | undefined): void {
   desk.classList.toggle("has-record", openRef() !== "");
   find(".choose").textContent = chat === null ? "This conversation does not exist. Choose one from the list." : "Choose a conversation to read it.";
   find(".choose").hidden = !!chat;
-  for (const part of [record.querySelector<HTMLElement>("header")!, messages, facts]) part.hidden = !chat;
+  for (const part of [record.querySelector<HTMLElement>("header")!, messages, facts, answer]) part.hidden = !chat;
   document.title = chat ? `${chat.name}, NDR desk` : "NDR desk";
   if (!chat) return;
 
   find(".record h2").textContent = chat.name;
   const status = find(".record .status");
   status.textContent = statusOf(chat);
-  status.dataset.status = chat.status;
+  status.dataset.status = chat.is_waiting ? "needs_person" : chat.status;
 
   showMessages(chat);
   showFacts(chat);
+  showAnswer(chat);
   if (isAtEnd) messages.scrollTop = messages.scrollHeight;
   if (!isSame && !rows.checkVisibility()) find(".back").focus(); // on a phone the list is gone, and the focus with it
 }
@@ -192,6 +197,144 @@ function showFacts(chat: DeskConversation): void {
     }),
   );
 }
+
+// ---- Answering instead of the agent
+
+let shownAnswer = "";
+let messageId = ""; // stays the same when the same message is sent again, so the customer gets it once
+const drafts = new Map<string, string>(); // what we typed but did not send, for each chat
+
+function showAnswer({ ref, handler, is_mine: isMine, blocked, status, times }: DeskConversation): void {
+  // Only when something changed here, or the buttons would jump while somebody uses them.
+  const now = JSON.stringify([ref, handler, isMine, blocked, status, times]);
+  if (now === shownAnswer) return;
+  shownAnswer = now;
+  const [takeOverButton, form] = [find(".take-over"), find("#write")];
+  find(".who p").textContent = blocked ?? (isMine ? "You are answering. The agent is silent." : handler ? `${handler} is answering.` : status === "needs_person" ? "Nobody is answering this chat." : "The agent is answering.");
+  takeOverButton.hidden = isMine || blocked !== null;
+  takeOverButton.textContent = handler ? `Take over from ${inSentence(handler)}` : "Take over this chat";
+  form.hidden = find(".agree-button").hidden = find(".give-back").hidden = !isMine || blocked !== null;
+  if (reply.dataset.ref !== ref) {
+    reply.dataset.ref = ref;
+    reply.value = drafts.get(ref) ?? "";
+    messageId = "";
+    explain("");
+  }
+  fitReply();
+  if (agree.open && !isMine) agree.close();
+  fillTimes(times);
+}
+
+function explain(text: string, canInsist = false): void {
+  answer.querySelector(".problem")!.textContent = text;
+  find(".insist").hidden = !canInsist;
+}
+
+// Does one step on the server, then shows the result. Gives false if the server said no.
+async function act(step: string, body: object = {}, onProblem: (text: string, canInsist?: boolean) => void = explain): Promise<boolean> {
+  const buttons = [...answer.querySelectorAll("button"), ...agree.querySelectorAll("button")];
+  for (const button of buttons) button.disabled = true;
+  try {
+    await call(`/conversations/${encodeURIComponent(openRef())}/${step}`, "POST", body);
+    onProblem("");
+    return true;
+  } catch (error) {
+    const { status, message, canInsist } = error as Error & { status?: number; canInsist?: boolean };
+    onProblem(status ? message : "Not saved: no connection. Try again.", canInsist);
+    return false;
+  } finally {
+    for (const button of buttons) button.disabled = false;
+    await refresh();
+  }
+}
+
+async function send(isSure = false): Promise<void> {
+  const text = reply.value.trim();
+  if (!text) return;
+  const ref = openRef();
+  messageId ||= crypto.randomUUID();
+  if (!(await act("messages", { text, client_id: messageId, is_sure: isSure }))) return;
+  drafts.delete(ref);
+  if (openRef() !== ref) return;
+  messageId = "";
+  reply.value = "";
+  fitReply();
+  reply.focus();
+}
+
+function fitReply(): void {
+  reply.style.height = "auto";
+  reply.style.height = `${reply.scrollHeight}px`;
+}
+
+find(".take-over").addEventListener("click", async () => {
+  if (await act("take-over")) reply.focus();
+});
+find(".give-back").addEventListener("click", () => void act("give-back"));
+find(".insist").addEventListener("click", () => void send(true));
+find("#write").addEventListener("submit", (event) => {
+  event.preventDefault();
+  void send();
+});
+reply.addEventListener("keydown", (event) => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing) return; // isComposing: still picking a Hindi or Tamil letter
+  event.preventDefault();
+  if (!find<HTMLButtonElement>("#write button").disabled) void send();
+});
+reply.addEventListener("input", () => {
+  drafts.set(openRef(), reply.value);
+  messageId = ""; // other words are another message
+  explain("");
+  fitReply();
+});
+
+// ---- Saving what a person agreed with the customer
+
+let slotsOf = new Map<string, string[]>();
+
+function fillTimes(times: DeskConversation["times"]): void {
+  slotsOf = new Map(times.map(({ date, slots }) => [date, slots]));
+  const day = agreeForm.elements.namedItem("date") as HTMLSelectElement;
+  const chosenDay = day.value;
+  day.replaceChildren(...times.map(({ date }) => new Option(sentenceDay(date), date)));
+  if (slotsOf.has(chosenDay)) day.value = chosenDay;
+  fillSlots();
+}
+
+function fillSlots(): void {
+  const slot = agreeForm.elements.namedItem("slot") as HTMLSelectElement;
+  const chosenSlot = slot.value;
+  const slots = slotsOf.get((agreeForm.elements.namedItem("date") as HTMLSelectElement).value) ?? [];
+  slot.replaceChildren(...slots.map((name) => new Option(name, name)));
+  if (slots.includes(chosenSlot)) slot.value = chosenSlot;
+}
+
+function showKind(): void {
+  const { kind = "" } = Object.fromEntries(new FormData(agreeForm)) as Record<string, string>;
+  for (const fields of agreeForm.querySelectorAll<HTMLFieldSetElement>("[data-kind]")) fields.hidden = fields.disabled = fields.dataset.kind !== kind;
+  agreeForm.querySelector(".effect")!.textContent = EFFECT[kind] ?? "";
+}
+
+const explainAgreement = (text: string) => void (agreeForm.querySelector(".problem")!.textContent = text);
+
+agreeForm.addEventListener("change", (event) => {
+  explainAgreement("");
+  if ((event.target as HTMLElement).matches("[name=date]")) fillSlots();
+  if ((event.target as HTMLElement).matches("[name=kind]")) showKind();
+});
+find(".agree-button").addEventListener("click", () => {
+  agreeForm.reset();
+  explainAgreement("");
+  fillSlots();
+  showKind();
+  agree.showModal();
+});
+find(".cancel").addEventListener("click", () => agree.close());
+agree.addEventListener("click", (event) => event.target === agree && agree.close()); // a click next to the card
+agreeForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (await act("agreement", Object.fromEntries(new FormData(agreeForm)), explainAgreement)) agree.close();
+});
 
 // ---- Moving around
 
@@ -296,6 +439,9 @@ function showSignIn(): void {
   rows.replaceChildren(); // nothing of a customer stays behind
   messages.replaceChildren();
   facts.querySelector("dl")!.replaceChildren();
+  drafts.clear();
+  reply.value = shownAnswer = "";
+  if (agree.open) agree.close();
   document.title = "Sign in, NDR desk";
 }
 
