@@ -26,7 +26,7 @@ test("everyone we contacted is either rescued or in exactly one other group", as
   await chat(4, ["STOP"]);
   await chat(5, []);
   const numbers = await countNumbers(db, "");
-  assert.deepEqual([numbers.contacted, numbers.answered, numbers.rescued], [5, 4, 2]);
+  assert.deepEqual([numbers.contacted, numbers.answered, numbers.resolved, numbers.rescued], [5, 4, 3, 2]);
   assert.deepEqual(numbers.others, { returned: 1, opted_out: 1, working: 1 });
   assert.deepEqual(numbers.reasons, [
     { reason: "CUSTOMER_NOT_REACHABLE", contacted: 4, answered: 3, rescued: 2 },
@@ -40,7 +40,8 @@ test("only a booking that is in the TMS counts, and a later return takes it back
   const id = await chat(1, ["tomorrow evening"]);
   tms.failures = Array(5).fill("500");
   await receiveMessage(services, id, "yes");
-  assert.equal((await countNumbers(db, "")).rescued, 0);
+  const waiting = await countNumbers(db, "");
+  assert.deepEqual([waiting.rescued, waiting.resolved, waiting.resolve_seconds], [0, 0, null]);
   tms.failures = [];
   const other = await chat(2, ["tomorrow evening", "yes"]);
   assert.equal((await countNumbers(db, "")).rescued, 1);
@@ -76,7 +77,7 @@ test("speed: failures from before the agent existed do not count, late first mes
   time = new Date("2026-12-25T11:30:00+05:30");
   const { rows: [second] } = await db.query<{ id: string }>("select id from conversations where ndr_id = 'NDR2'");
   await receiveMessage(services, second!.id, "yes");
-  assert.deepEqual((await countNumbers(db, "")).resolve, { count: 1, median_seconds: 90 * 60 });
+  assert.equal((await countNumbers(db, "")).resolve_seconds, 90 * 60);
 });
 
 test("the median is the middle, also for an even number of values", () => {

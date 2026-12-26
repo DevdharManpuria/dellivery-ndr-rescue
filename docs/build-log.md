@@ -333,6 +333,7 @@ One entry per step: what, why, what can go wrong, where to look.
 
 - **What:** a "Numbers" page for the head of operations, next to the chats.
 - **Rescued** means a new delivery is saved in the TMS. A booking that still waits for the TMS does not count, and a later return takes the rescue back.
+- **Resolved** means the TMS has a final decision: a new delivery or a return. Time to resolve is measured on those.
 - **Everybody is in exactly one group,** so the groups always add up to the customers we wrote to.
 - **Cost per rescue = all costs divided by rescues.** Messages to customers who never answered count too. Otherwise a rescue looks cheaper than it is.
 - **We pay nothing.** The rupees come from list prices in `src/cost.ts`. Hosting and the desk's time are not included, and the page says so.

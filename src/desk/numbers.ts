@@ -20,11 +20,12 @@ export interface Numbers {
   sources: Record<Source, number>; // how many conversations of each kind are counted
   contacted: number;
   answered: number;
+  resolved: number; // the TMS has a final decision: a new delivery or a return
   rescued: number;
   by_desk: number;
   others: Partial<Record<Status, number>>; // everyone we contacted and did not rescue
   reasons: { reason: string; contacted: number; answered: number; rescued: number }[];
-  resolve: { count: number; median_seconds: number | null };
+  resolve_seconds: number | null; // the middle value
   first_message: { count: number; within_30_minutes: number };
   cost: { sent: number; messages: number; ai: number; total: number; per_rescue: number | null; per_contact: number | null };
   freight: { from: number; to: number }; // return freight the rescued orders would have cost
@@ -60,19 +61,21 @@ function summarise(rows: Row[]): Numbers {
   const sent = sum(rows, "messagesSent");
   const cost = costInRupees({ messagesSent: sent, inputTokens: sum(rows, "inputTokens"), outputTokens: sum(rows, "outputTokens") });
   const contactTimes = rows.map((row) => row.contact_seconds).filter((time) => time !== null);
-  const resolveTimes = rows.map((row) => row.resolve_seconds).filter((time) => time !== null);
+  const resolved = rows.filter((row) => isRescued(row) || row.result === "returned");
+  const resolveTimes = resolved.map((row) => row.resolve_seconds).filter((time) => time !== null);
   const bySource = countBy(rows, (row) => row.source);
   return {
     sources: { customer: bySource.customer ?? 0, practice: bySource.practice ?? 0, test: bySource.test ?? 0 },
     contacted: rows.length,
     answered: rows.filter((row) => row.has_answered).length,
+    resolved: resolved.length,
     rescued: rescued.length,
     by_desk: rescued.filter((row) => row.is_by_desk).length,
     others: countBy(rows.filter((row) => !isRescued(row)), (row) => row.result),
     reasons: Object.entries(Object.groupBy(rows, (row) => row.reason_code))
       .map(([reason, group = []]) => ({ reason, contacted: group.length, answered: group.filter((row) => row.has_answered).length, rescued: group.filter(isRescued).length }))
       .sort((a, b) => b.contacted - a.contacted || a.reason.localeCompare(b.reason)),
-    resolve: { count: resolveTimes.length, median_seconds: median(resolveTimes) },
+    resolve_seconds: median(resolveTimes),
     first_message: { count: contactTimes.length, within_30_minutes: contactTimes.filter((time) => time <= CONTACT_GOAL_SECONDS).length },
     // All messages count, also those to customers who never answered. Otherwise a rescue looks cheaper than it is.
     cost: { sent, ...cost, per_rescue: rescued.length ? cost.total / rescued.length : null, per_contact: rows.length ? cost.total / rows.length : null },

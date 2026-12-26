@@ -37,7 +37,7 @@ function whenVisible(): void {
 }
 
 function show(numbers: NumbersPage): void {
-  const { viewer, contacted, answered, rescued, by_desk: byDesk, resolve, first_message: first, cost, freight } = numbers;
+  const { viewer, contacted, answered, resolved, rescued, by_desk: byDesk, resolve_seconds: resolveSeconds, first_message: first, cost, freight } = numbers;
   page.hidden = false;
   find(".viewer").textContent = viewer.name;
   find(".counted").textContent = countedText(numbers.sources);
@@ -48,9 +48,11 @@ function show(numbers: NumbersPage): void {
     : "We have not written to anybody here yet.";
   for (const section of document.querySelectorAll<HTMLElement>("main > section:not(.headline)")) section.hidden = !contacted;
   fill(find(".headline dl"), [
-    fact("Replied to us", contacted ? `${answered} of ${contacted}` : NO_DATA, ""),
+    fact("Contacted", String(contacted), "Customers we wrote to"),
+    fact("Replied", contacted ? `${answered} of ${contacted}` : NO_DATA, ""),
+    fact("Resolved", contacted ? `${resolved} of ${contacted}` : NO_DATA, "A new delivery or a return is in the TMS"),
     fact("First message within 30 minutes", first.count ? `${first.within_30_minutes} of ${first.count}` : NO_DATA, "Only deliveries that failed after the agent started"),
-    fact("From first message to agreement", resolve.median_seconds === null ? NO_DATA : duration(resolve.median_seconds), resolve.count ? `Middle value of ${resolve.count}. The goal is under 2 hours.${numbers.sources.test ? " Automated tests answer within seconds." : ""}` : ""),
+    fact("Time to resolve", resolveSeconds === null ? NO_DATA : duration(resolveSeconds), `Middle value. The goal is under 2 hours.${numbers.sources.test ? " Automated tests answer within seconds." : ""}`),
     fact("Cost per rescue", cost.per_rescue === null ? NO_DATA : rupees(cost.per_rescue), `The goal is under ${rupees(COST_GOAL, 0)}`),
   ]);
 
