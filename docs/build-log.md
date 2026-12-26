@@ -323,8 +323,8 @@ One entry per step: what, why, what can go wrong, where to look.
 
 ## 29. Practice chats also work when the TMS cannot make test orders
 
-- **What we saw on 26 December:** the sandbox gave error 500 on every new test order. Everything else in it still worked. Nobody could start a practice chat.
+- **What we saw on 26 December:** the sandbox gave error 500 on every write, also on new test orders. Reading still worked. Nobody could start a practice chat.
 - **Now:** if a new order fails, the visitor gets an old failed delivery from the sandbox with the same reason. One that is too old for the agent to contact, and that nobody was messaged about.
-- **Still real:** the TMS knows these orders, so bookings are saved there as usual.
+- **Still real:** the TMS knows these orders. While it refuses writes, a booking waits in our database, the customer reads "noted" instead of "booked", and we try again every 30 seconds.
 - **Two visitors never get the same one,** the database locks the row while choosing.
 - **Look at:** `borrowOrder` in `src/demo.ts`, `test/chat-api.test.ts`
