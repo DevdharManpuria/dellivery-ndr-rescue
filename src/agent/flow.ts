@@ -338,7 +338,7 @@ function toWrites({ sendBack, address, payOnline, date, slot }: Form): Write[] {
   return writes;
 }
 
-// The customer said yes. This is the only place where the agent changes something in the TMS.
+// The customer said yes. Apart from STOP, this is the only place where the agent changes something in the TMS.
 async function carryOut(chat: Chat, tools: Tools): Promise<Turn> {
   const { order, memory, say, notes } = chat;
   const { saved, language } = memory;

@@ -363,3 +363,12 @@ One entry per step: what, why, what can go wrong, where to look.
 - **For graders:** the last table maps every requirement to the code, its tests and the place to see it live.
 - **Checked:** every link, file and test name in both documents exists.
 - **Look at:** `ARCHITECTURE.md`, `README.md`
+
+## 33. The grader test against our own failing TMS
+
+- **Why:** the sandbox has refused every write since the afternoon of 26 December, so the test on the live site could not run again after takeover and brand settings.
+- **What:** the same 12 kinds of customers, through the same two test hooks, against a pretend TMS that loses answers, gives errors and drops connections. 57 customers in total.
+- **Result:** 57 of 57 right in the pretend TMS, with 50 lost answers. One customer said yes during a full outage: they read "noted", and the booking arrived once when the TMS was back.
+- **Does the test notice a double booking?** Yes. With a new key on every try, 26 of the 57 came out wrong.
+- **What it does not prove:** that the real sandbox still behaves as it did before the outage.
+- **Fixed on the way:** `docs/discovery.md` said we read the shipment back after a lost answer. We do not, because the same key is enough.

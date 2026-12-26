@@ -59,7 +59,7 @@ with human takeover; metrics.
 | Risk | What we do |
 |---|---|
 | The same re-attempt is booked twice | Same idempotency key on every retry, and one write per confirmed decision |
-| TMS fails or loses a response | Retry, then read the shipment back |
+| TMS fails or loses a response | Save the decision first, then retry with the same key |
 | 30 calls a minute, but a full poll takes 40 | Customer write-backs go first, polling waits |
 | Customer data reaches an AI company | Mask names, phones and addresses before any AI call |
 | AI misunderstands | AI only reads the message. Fixed rules decide, and the customer confirms before any write |
