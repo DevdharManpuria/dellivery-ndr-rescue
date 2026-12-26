@@ -21,6 +21,9 @@ write-back to the TMS.
 Open `/desk` and choose "Look around as a guest". Guests see every chat, without phone numbers and addresses, and can take over practice orders.
 The desk itself signs in with `DESK_PASSWORD`. A practice chat has a link to its own page on the desk.
 
+"Numbers" shows how many orders were rescued, how fast, and what one rescue would cost at list prices. Our automated
+tests are counted too, so choose "Customers" under "Orders" to leave them out.
+
 ## Test hooks
 
 Set `EVAL_HOOKS=true` to switch them on.

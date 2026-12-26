@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Numbers, NDR desk</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#123b38">
+  <link rel="icon" href="/assets/icon.svg">
+  <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/desk.css">
+  <link rel="stylesheet" href="/assets/numbers.css">
+  <script type="module" src="/assets/numbers.js"></script>
+</head>
+<body>
+  <div class="numbers" hidden>
+    <header class="bar">
+      <img src="/assets/icon.svg" alt="" width="32" height="32">
+      <p class="name">NDR desk</p>
+      <nav aria-label="Pages"><a href="/desk">Chats</a><a href="/numbers" aria-current="page">Numbers</a></nav>
+      <p class="offline" role="status"></p>
+      <p class="viewer"></p>
+      <button class="sign-out" type="button">Sign out</button>
+    </header>
+
+    <main>
+      <div class="top">
+        <h1>Numbers</h1>
+        <label>Orders
+          <select name="source">
+            <option value="">All</option>
+            <option value="customer">Customers</option>
+            <option value="practice">Practice orders</option>
+            <option value="test">Automated tests</option>
+          </select>
+        </label>
+        <p class="counted"></p>
+      </div>
+
+      <section class="headline" aria-label="The result">
+        <div class="hero">
+          <p class="share"></p>
+          <h2>rescued</h2>
+          <p class="meaning"></p>
+        </div>
+        <dl></dl>
+      </section>
+
+      <section>
+        <h2>Where everybody is now</h2>
+        <p>Each customer we wrote to is in exactly one group.</p>
+        <table class="results">
+          <thead class="visually-hidden"><tr><th scope="col">Group</th><th scope="col">Customers</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Why the delivery failed</h2>
+        <p>Which problems the agent solves, and which it does not.</p>
+        <table class="reasons">
+          <thead><tr><th scope="col">Reason</th><th scope="col">Contacted</th><th scope="col">Replied</th><th scope="col">Rescued</th><th scope="col">Share</th></tr></thead>
+          <tbody></tbody>
+          <tfoot></tfoot>
+        </table>
+      </section>
+
+      <section>
+        <h2>What it would cost</h2>
+        <p>Worked out from list prices. This pilot runs on free plans and pays nothing. Hosting and the desk's time are not included.</p>
+        <table class="costs">
+          <thead class="visually-hidden"><tr><th scope="col">Item</th><th scope="col">Rupees</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

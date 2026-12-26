@@ -5,6 +5,9 @@ const WHATSAPP_MESSAGE = 0.145; // rupees, one utility message in India, before 
 const AI_INPUT = (0.33 * RUPEES_PER_DOLLAR) / 1_000_000; // rupees per token, for gpt-oss-120b on Groq
 const AI_OUTPUT = (0.71 * RUPEES_PER_DOLLAR) / 1_000_000;
 
+// What one returned parcel costs the brand, in rupees. From the client's brief.
+export const RETURN_FREIGHT = { from: 150, to: 200 };
+
 export interface Usage {
   messagesSent: number;
   inputTokens: number;

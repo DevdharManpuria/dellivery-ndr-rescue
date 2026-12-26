@@ -3,10 +3,15 @@ import type { Services } from "../agent/conversation.ts";
 import { fail, isText, isUuid } from "../http.ts";
 import { TmsUnavailable } from "../tms/client.ts";
 import { findConversation, type DeskConversation, type DeskList, isView, listConversations } from "./conversations.ts";
+import { countNumbers, type Numbers } from "./numbers.ts";
 import { COOKIE, type Sessions, type Viewer } from "./session.ts";
 import { type Agreement, giveBack, Refused, saveAgreement, sendAsDesk, takeOver } from "./takeover.ts";
 
 export interface DeskPage extends DeskList {
+  viewer: Viewer;
+}
+
+export interface NumbersPage extends Numbers {
   viewer: Viewer;
 }
 
@@ -56,6 +61,11 @@ export function deskApi(services: Services, sessions: Sessions) {
       limit: Math.min(Number(text("limit")) || 50, MAX_ROWS),
     });
     res.json({ viewer, ...list } satisfies DeskPage);
+  });
+
+  router.get("/numbers", async (req, res) => {
+    const numbers = await countNumbers(db, typeof req.query.source === "string" ? req.query.source : "");
+    res.json({ viewer: res.locals.viewer as Viewer, ...numbers } satisfies NumbersPage);
   });
 
   router.get("/conversations/:ref", async (req, res) => {

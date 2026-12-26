@@ -1,4 +1,4 @@
-import type { DeskConversation, DeskRow, Status, View } from "../src/desk/conversations.ts";
+import type { DeskConversation, DeskRow, Source, Status, View } from "../src/desk/conversations.ts";
 import { longDay } from "./shared.ts";
 
 // Everything the console says about a conversation. The server sends codes, this file turns them into words.
@@ -9,6 +9,17 @@ export const STATUS: Record<Status, string> = {
   with_desk: "With the desk",
   working: "Agent is on it",
   rescued: "Rescued",
+  returned: "Goes back to the brand",
+  opted_out: "Said STOP",
+  closed: "Ended politely",
+};
+
+// The same groups on the numbers page, in the order a rescue goes well, needs work, or is over.
+export const RESULT: Record<Status, string> = {
+  rescued: "Rescued",
+  working: "Agent is on it",
+  needs_person: "Needs a person",
+  with_desk: "With the desk",
   returned: "Goes back to the brand",
   opted_out: "Said STOP",
   closed: "Ended politely",
@@ -49,6 +60,24 @@ export const EFFECT: Codes = {
   pay_online: "The TMS sends the customer a payment link. A day still has to be booked.",
   send_back: "The parcel goes back to the brand, and the customer gets a confirmation. Only do this when the customer is sure.",
 };
+
+export const percent = (part: number, whole: number) => `${Math.round((part / whole) * 100)}%`;
+
+export const rupees = (amount: number, digits = 2) => `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+
+export function duration(seconds: number): string {
+  if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`;
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) return `${minutes} min`;
+  return minutes % 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes / 60} h`;
+}
+
+// Says what is being counted, so nobody takes our own tests for customers.
+export function countedText({ customer, practice, test }: Record<Source, number>): string {
+  const count = (n: number, one: string, many: string) => (n ? [`${n} ${n === 1 ? one : many}`] : []);
+  const parts = [...count(customer, "customer", "customers"), ...count(practice, "practice order", "practice orders"), ...count(test, "automated test", "automated tests")];
+  return parts.length ? `Counted here: ${parts.join(", ")}.` : "Nothing to count yet.";
+}
 
 export const sentenceDay = (date: string) => longDay(`${date}T12:00:00+05:30`);
 

@@ -328,3 +328,17 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Still real:** the TMS knows these orders. While it refuses writes, a booking waits in our database, the customer reads "noted" instead of "booked", and we try again every 30 seconds.
 - **Two visitors never get the same one,** the database locks the row while choosing.
 - **Look at:** `borrowOrder` in `src/demo.ts`, `test/chat-api.test.ts`
+
+## 30. Numbers: rescued, how fast, and rupees per rescue
+
+- **What:** a "Numbers" page for the head of operations, next to the chats.
+- **Rescued** means a new delivery is saved in the TMS. A booking that still waits for the TMS does not count, and a later return takes the rescue back.
+- **Everybody is in exactly one group,** so the groups always add up to the customers we wrote to.
+- **Cost per rescue = all costs divided by rescues.** Messages to customers who never answered count too. Otherwise a rescue looks cheaper than it is.
+- **We pay nothing.** The rupees come from list prices in `src/cost.ts`. Hosting and the desk's time are not included, and the page says so.
+- **First message within 30 minutes** only counts deliveries that failed after the agent started. Older ones could not have been on time.
+- **Middle value, not average,** because one customer who answers after two days would ruin an average.
+- **Honest about tests:** the page says how many customers, practice orders and automated tests it counts, and can show each kind alone.
+- **"No data yet" is not zero.** The page never divides by zero.
+- **Found while testing:** our check for "too wide on a phone" could never fail, because the browser's width grows with the page. A table stuck out and the check said ok. Now it compares with the real screen width.
+- **Look at:** `src/desk/numbers.ts`, `test/numbers.test.ts`, `web/numbers.ts`

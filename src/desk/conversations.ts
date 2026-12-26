@@ -88,19 +88,22 @@ interface Address {
   pincode: string;
 }
 
+export const SOURCE_SQL = "case when n.is_demo then 'practice' when n.account_id is not null then 'test' else 'customer' end";
+
 // A booking counts as rescued only once it is in the TMS. Until then the agent is still working on it.
-const FOUND = `select c.id, n.ndr_id || '-' || c.round as ref, n.awb, n.brand, n.customer_name as name, n.customer_phone as phone,
-    n.reason_code, n.courier_remark, n.attempt_no, n.items, n.cod_amount as amount, n.payment_mode as payment, c.language, c.created_at, c.handler,
-    coalesce(c.outcome = 'opted_out', false) or (n.account_id is null and not n.is_demo and exists (select from opt_outs where phone = n.customer_phone)) as is_stopped,
-    c.handled_by = 'human' and coalesce((select sender = 'customer' from messages where conversation_id = c.id order by id desc limit 1), false) as is_waiting,
-    case when n.is_demo then 'practice' when n.account_id is not null then 'test' else 'customer' end as source,
-    case when c.outcome = 'opted_out' then 'opted_out'
+export const STATUS_SQL = `case when c.outcome = 'opted_out' then 'opted_out'
       when c.handled_by = 'human' then 'with_desk'
       when c.outcome = 'handed_over' then 'needs_person'
       when c.outcome is null then 'working'
       when c.outcome in ('rescheduled', 'returned') and exists (select from tms_writes where conversation_id = c.id and status = 'pending') then 'working'
       when c.outcome = 'rescheduled' then 'rescued'
-      else c.outcome end as status,
+      else c.outcome end`;
+
+const FOUND = `select c.id, n.ndr_id || '-' || c.round as ref, n.awb, n.brand, n.customer_name as name, n.customer_phone as phone,
+    n.reason_code, n.courier_remark, n.attempt_no, n.items, n.cod_amount as amount, n.payment_mode as payment, c.language, c.created_at, c.handler,
+    coalesce(c.outcome = 'opted_out', false) or (n.account_id is null and not n.is_demo and exists (select from opt_outs where phone = n.customer_phone)) as is_stopped,
+    c.handled_by = 'human' and coalesce((select sender = 'customer' from messages where conversation_id = c.id order by id desc limit 1), false) as is_waiting,
+    ${SOURCE_SQL} as source, ${STATUS_SQL} as status,
     n.address || coalesce((select body from tms_writes where conversation_id = c.id and action = 'address' and status = 'saved' order by id desc limit 1), '{}') as address,
     -- every piece of an address the customer gave us, also when it is not saved yet
     array(select value from jsonb_each_text(n.address || coalesce(c.data->'form'->'address', '{}')) where key in ('line1', 'landmark')

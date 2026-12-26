@@ -20,7 +20,10 @@
   background: var(--door-dark);
   color: #fff;
 }
-.bar h1 { font-size: 1.1875rem; font-weight: 650; }
+.bar h1, .bar .name { font-size: 1.1875rem; font-weight: 650; white-space: nowrap; }
+.bar nav { display: flex; gap: 0.25rem; margin-left: 1rem; }
+.bar nav a { display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.75rem; border-radius: 0.5rem; color: #cfe0dc; font-weight: 600; text-decoration: none; }
+.bar nav a[aria-current] { color: #fff; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
 .bar .offline { color: #ffd9a0; }
 .bar .viewer { margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: #cfe0dc; }
 .bar button { min-height: 2.75rem; padding: 0 0.75rem; margin-right: -0.75rem; border-radius: 0.5rem; font-weight: 600; white-space: nowrap; }
@@ -192,7 +195,7 @@
 
 @media (hover: hover) and (pointer: fine) {
   .views label:hover:not(:has(:checked)) { background: var(--door-light); }
-  .bar button:hover { background: var(--door); }
+  .bar button:hover, .bar nav a:hover { background: var(--door); }
   .who button:hover, .insist:hover, .agree .cancel:hover { background: var(--card-light); }
   .who .take-over:hover { background: #1a2c70; }
   .row:hover:not([aria-current]) { background: #eff4f2; }
@@ -212,7 +215,12 @@
 
 @media (max-width: 60rem) {
   .desk { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); }
-  .bar { padding-inline: 1rem; }
+  .bar { gap: 0.5rem; padding-inline: 1rem; }
+  .bar nav { margin-left: 0; }
+  .bar :is(h1, .name) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the picture stays */
+  .bar nav a { padding-inline: 0.5rem; }
+  .bar .offline { flex: 1; min-width: 0; font-size: 0.9375rem; line-height: 1.15; }
+  .bar .offline:not(:empty) + .viewer { display: none; }
   .scope { flex-direction: column; gap: 0.5rem; padding: 0.5rem 0; overflow: hidden; }
   .views { display: flex; gap: 0.25rem; padding-inline: 0.75rem; overflow-x: auto; scrollbar-width: none; }
   .views label { flex: none; padding-block: 0.7rem; }
@@ -232,3 +240,5 @@
   .who p { flex-basis: 100%; }
   .who button { flex: 1 1 auto; }
 }
+
+@media (max-width: 22rem) { .bar .viewer { visibility: hidden; } } /* no room for a name */
