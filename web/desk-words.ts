@@ -1,4 +1,5 @@
 import type { DeskConversation, DeskRow, Source, Status, View } from "../src/desk/conversations.ts";
+import type { Action, BrandRules } from "../src/brands.ts";
 import { longDay } from "./shared.ts";
 
 // Everything the console says about a conversation. The server sends codes, this file turns them into words.
@@ -30,6 +31,7 @@ export const HANDOVER: Codes = {
   not_understood: "The agent did not understand",
   tms_problem: "Problem with the TMS",
   no_reply: "No reply after the reminder",
+  brand_rule: "The brand wants a person for this",
 };
 
 export const REASON: Codes = {
@@ -60,6 +62,18 @@ export const EFFECT: Codes = {
   pay_online: "The TMS sends the customer a payment link. A day still has to be booked.",
   send_back: "The parcel goes back to the brand, and the customer gets a confirmation. Only do this when the customer is sure.",
 };
+
+const BY_A_PERSON: Record<Action, string> = { address: "new addresses", pay_online: "online payment", send_back: "returns" };
+
+// What a brand decided, in one line.
+export function rulesText({ tone, languages, actions }: BrandRules): string {
+  const forPerson = (Object.keys(BY_A_PERSON) as Action[]).filter((action) => !actions.includes(action)).map((action) => BY_A_PERSON[action]);
+  const limits = [
+    ...(languages.length < Object.keys(LANGUAGE).length ? [`only in ${languages.map((language) => LANGUAGE[language]).join(", ")}`] : []),
+    ...(forPerson.length ? [`a person handles ${forPerson.join(", ")}`] : []),
+  ];
+  return [tone === "formal" ? "Formal" : "Friendly", ...(limits.length ? limits : ["no limits"])].join(", ");
+}
 
 export const percent = (part: number, whole: number) => `${Math.round((part / whole) * 100)}%`;
 

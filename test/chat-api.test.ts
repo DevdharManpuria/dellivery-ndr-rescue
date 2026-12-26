@@ -6,6 +6,7 @@ import { TRY_SAYING } from "../src/demo.ts";
 import { quickReplies } from "../src/agent/flow.ts";
 import type { Language } from "../src/agent/language.ts";
 import { startConversation } from "../src/agent/conversation.ts";
+import { brandRules } from "../src/brands.ts";
 import { openConversation, takeTurn } from "../src/agent/flow.ts";
 import { readWithRules } from "../src/agent/rules.ts";
 import { saveNdrs } from "../src/ndr-feed.ts";
@@ -45,7 +46,7 @@ test("the agent understands its own buttons and stays in the same language", asy
   const tools = { isServiceable: async () => true, write: async () => ({ status: "saved" as const }) };
   for (const language of LANGUAGES) {
     for (const [reason, taps] of [["CUSTOMER_NOT_REACHABLE", [1, 2, 0]], ["COD_NOT_READY", [1, 0, 1, 0]], ["CUSTOMER_REFUSED", [1, 0]]] as const) {
-      const order = { reason, name: "Asha", brand: "boAt", items: "Trimmer", amount: 499, isCod: true };
+      const order = { reason, name: "Asha", brand: "boAt", rules: brandRules("boAt"), items: "Trimmer", amount: 499, isCod: true };
       let { memory } = openConversation(order, language, now);
       for (const tap of taps) {
         const button = quickReplies(memory, now)[tap]!;

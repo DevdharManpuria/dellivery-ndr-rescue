@@ -43,8 +43,9 @@ main > section:not(.headline) > p { max-width: 42rem; margin-top: 0.15rem; color
 .results .value { text-align: left; }
 .results tr:not([data-status="rescued"]) .filled { background: #71807d; } /* the rescues are the point, the rest is context */
 .results tr[data-status="rescued"] > * { font-weight: 700; }
-.reasons :is(th, td):last-child { width: 34%; }
-.reasons .track { background: #c9d8d3; border-radius: 0 4px 4px 0; }
+.groups :is(th, td):last-child { width: 34%; }
+.groups .track { background: #c9d8d3; border-radius: 0 4px 4px 0; }
+.groups small { display: block; color: var(--quiet); font-size: 0.9375rem; }
 
 @media (max-width: 48rem) {
   .numbers main { padding: 1.25rem 1rem calc(3rem + env(safe-area-inset-bottom, 0px)); }
@@ -52,11 +53,11 @@ main > section:not(.headline) > p { max-width: 42rem; margin-top: 0.15rem; color
   .headline dl { grid-template-columns: 1fr 1fr; gap: 1.25rem 1rem; }
   .headline dd { font-size: 1.5rem; }
   .results th { width: 9.5rem; }
-  .reasons .track { display: none; }
-  .reasons :is(th, td) { padding-inline: 0.25rem; font-size: 0.9375rem; }
-  .reasons :is(th, td):last-child { width: auto; }
-  .reasons .measure { justify-content: end; }
-  .reasons .value { min-width: 0; }
+  .groups .track { display: none; }
+  .groups :is(th, td) { padding-inline: 0.25rem; font-size: 0.9375rem; }
+  .groups :is(th, td):last-child { width: auto; }
+  .groups .measure { justify-content: end; }
+  .groups .value { min-width: 0; }
 }
 
-@media (max-width: 22rem) { .reasons :is(th, td):nth-child(3) { display: none; } }
+@media (max-width: 22rem) { .groups :is(th, td):nth-child(3) { display: none; } }

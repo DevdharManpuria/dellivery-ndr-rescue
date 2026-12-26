@@ -343,3 +343,16 @@ One entry per step: what, why, what can go wrong, where to look.
 - **"No data yet" is not zero.** The page never divides by zero.
 - **Found while testing:** our check for "too wide on a phone" could never fail, because the browser's width grows with the page. A table stuck out and the check said ok. Now it compares with the real screen width.
 - **Look at:** `src/desk/numbers.ts`, `test/numbers.test.ts`, `web/numbers.ts`
+
+## 31. Settings per brand
+
+- **What:** each brand can choose the tone, the languages, and what the agent may do without a person.
+- **Where:** one small file, `src/brands.ts`. Only what differs from the default is written there.
+- **Tone:** formal brands open with "Dear Kavitha" instead of "Hi Kavitha", in all four languages.
+- **Languages:** the agent still understands all four, and answers in one the brand allows.
+- **Not allowed for the agent:** it does not argue. The chat goes to the ops desk, with the reason "The brand wants a person for this".
+- **A new day is always allowed,** because that is the point of the pilot.
+- **No brand has limits today.** Nobody told us their wishes, so we did not invent any. The two formal tones are our own guess.
+- **Found while building it:** in the first version, a "yes" after a forbidden wish could still carry it out. Now the brand is checked before the yes, and the wish is forgotten. We removed each guard once to see that a test fails.
+- **On the numbers page:** results and settings for each brand.
+- **Look at:** `src/brands.ts`, `wantsForbidden` in `src/agent/flow.ts`, the last part of `test/flow.test.ts`

@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Memory, openConversation, type Order, takeTurn } from "../src/agent/flow.ts";
 import type { Language } from "../src/agent/language.ts";
+import { brandRules } from "../src/brands.ts";
 import { readWithRules } from "../src/agent/rules.ts";
 import type { Write, WriteResult } from "../src/tms/write-back.ts";
 
 const friday = new Date("2026-12-25T10:00:00+05:30"); // so the 27th, "parso", is a Sunday
-const order: Order = { reason: "CUSTOMER_NOT_REACHABLE", name: "Asha", brand: "boAt", items: "Trimmer", amount: 499, isCod: true };
+const order: Order = { reason: "CUSTOMER_NOT_REACHABLE", name: "Asha", brand: "boAt", rules: brandRules("boAt"), items: "Trimmer", amount: 499, isCod: true };
 
 // Plays one whole conversation. It uses the word rules only, so the tests are fast and need no AI.
 function chatAbout(changes: Partial<Order> = {}, options: { language?: Language; now?: Date; result?: WriteResult } = {}) {
@@ -257,4 +258,67 @@ test("when the TMS says no, a person looks at it", async () => {
   await chat.say("tomorrow evening");
   assert.match((await chat.say("yes"))!, /Our team will look at this/);
   assert.equal(chat.memory.outcome, "handed_over");
+});
+
+// ---- What a brand decides
+
+const limited = (changes: Partial<Order["rules"]>, about: Partial<Order> = {}) => ({ ...about, rules: { ...brandRules("boAt"), ...changes } });
+
+test("a return that the brand keeps for a person goes to the desk, and a later yes cannot do it either", async () => {
+  const chat = chatAbout(limited({ actions: ["address", "pay_online"] }, { reason: "CUSTOMER_REFUSED" }));
+  assert.match((await chat.say("I never ordered this, send it back"))!, /Our team will look at this/);
+  assert.equal(chat.memory.outcome, "handed_over");
+  await chat.say("yes");
+  assert.deepEqual(chat.writes, []);
+  await chat.say("okay, bring it tomorrow evening"); // a new day is always allowed
+  await chat.say("yes");
+  assert.deepEqual(chat.writes, [booking("2026-12-26", "evening")]);
+
+  const saysNo = chatAbout(limited({ actions: [] }, { reason: "CUSTOMER_REFUSED" }));
+  await saysNo.say("no"); // to "do you still want this order?"
+  assert.equal(saysNo.memory.outcome, "handed_over");
+});
+
+test("a forbidden wish halfway a booking is not carried out by the yes that follows", async () => {
+  const chat = chatAbout(limited({ actions: [] }));
+  assert.match((await chat.say("tomorrow evening"))!, /Is this right/);
+  await chat.say("no, send it back");
+  await chat.say("yes");
+  assert.deepEqual(chat.writes, []);
+});
+
+test("online payment is not offered when the brand does not want it", async () => {
+  const chat = chatAbout(limited({ actions: ["address", "send_back"] }, { reason: "COD_NOT_READY" }));
+  assert.match(chat.opening, /Which day suits you/);
+  assert.match((await chat.say("can I pay with UPI?"))!, /Our team will look at this/);
+  assert.match((await chat.say("okay, then tomorrow evening"))!, /Saturday 26 December, evening\nIs this right/); // cash after all
+  await chat.say("yes");
+  assert.deepEqual(chat.writes, [booking("2026-12-26", "evening")]);
+});
+
+test("the agent still asks for the address, so the desk has it", async () => {
+  const chat = chatAbout(limited({ actions: [] }, { reason: "ADDRESS_ISSUE" }));
+  assert.match(chat.opening, /Please send: house number and street/);
+  assert.match((await chat.say("Flat 302, Shanti Apartments, near SBI ATM, 411021"))!, /Our team will look at this/);
+  assert.deepEqual(chat.writes, []);
+});
+
+test("the agent answers in a language the brand allows", async () => {
+  const chat = chatAbout(limited({ languages: ["en", "hi"] }), { language: "ta" });
+  assert.match(chat.opening, /^Hi Asha/);
+  assert.match((await chat.say("நாளை மாலை வாருங்கள்"))!, /Saturday 26 December, evening/); // understood, and answered in English
+  assert.match((await chat.say("कल सुबह"))!, /शनिवार/);
+});
+
+test("a formal brand sounds different, and says the same", () => {
+  for (const language of ["en", "hinglish", "hi", "ta"] as const) {
+    const [friendly, formal] = [chatAbout({}, { language }).opening, chatAbout(limited({ tone: "formal" }), { language }).opening];
+    assert.notEqual(friendly, formal);
+    for (const part of ["Asha", "boAt", "Dellivery", "STOP"]) assert.ok(formal.includes(part), `${language}: ${part}`);
+  }
+});
+
+test("a brand without its own settings gets the default, whatever its name", () => {
+  assert.equal(brandRules("Wakefit").tone, "formal");
+  for (const name of ["Unknown", "constructor", ""]) assert.deepEqual(brandRules(name), { tone: "friendly", languages: ["en", "hinglish", "hi", "ta"], actions: ["address", "pay_online", "send_back"] });
 });

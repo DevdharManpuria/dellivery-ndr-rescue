@@ -1,6 +1,6 @@
 import type { NumbersPage } from "../src/desk/api.ts";
 import type { Status } from "../src/desk/conversations.ts";
-import { countedText, duration, percent, REASON, RESULT, rupees } from "./desk-words.ts";
+import { countedText, duration, percent, REASON, RESULT, rulesText, rupees } from "./desk-words.ts";
 import { element, find } from "./shared.ts";
 
 // The numbers page. The server counts, this file only shows. Every bar has its number next to it.
@@ -65,8 +65,14 @@ function show(numbers: NumbersPage): void {
   }));
 
   const shareOf = (part: number, whole: number) => bar(whole ? part / whole : 0, whole ? percent(part, whole) : "");
-  fill(find(".reasons tbody"), numbers.reasons.map((line) => row(REASON[line.reason] ?? line.reason, line.contacted, line.answered, line.rescued, shareOf(line.rescued, line.contacted))));
-  fill(find(".reasons tfoot"), [row("Together", contacted, answered, rescued, shareOf(rescued, contacted))]);
+  const groupRow = (name: string, group: { contacted: number; answered: number; rescued: number }) => row(name, group.contacted, group.answered, group.rescued, shareOf(group.rescued, group.contacted));
+  fill(find(".reasons tbody"), numbers.reasons.map((group) => groupRow(REASON[group.name] ?? group.name, group)));
+  fill(find(".brands tbody"), numbers.brands.map((group) => {
+    const line = groupRow(group.name, group);
+    line.firstElementChild!.append(element("small", rulesText(group.rules)));
+    return line;
+  }));
+  for (const table of [".reasons", ".brands"]) fill(find(`${table} tfoot`), [groupRow("Together", numbers)]);
 
   fill(find(".costs tbody"), [
     row(cost.sent ? `${cost.sent} messages, ${rupees(cost.messages / cost.sent, 3)} each` : "Messages", rupees(cost.messages)),

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { countedText, describeEvent, duration, HANDOVER, percent, RESULT, rupees, STATUS, waitingFor } from "../web/desk-words.ts";
+import { brandRules } from "../src/brands.ts";
+import { countedText, describeEvent, duration, HANDOVER, percent, RESULT, rulesText, rupees, STATUS, waitingFor } from "../web/desk-words.ts";
 
 // The code writes these names into the timeline. Each one must be a sentence on the screen, not a code.
 test("every kind of event on the timeline has words", () => {
@@ -29,4 +30,9 @@ test("numbers read like a person would say them", () => {
 
 test("the numbers page has a group for every state, with the same words as the list", () => {
   assert.deepEqual(Object.entries(RESULT).sort(), Object.entries(STATUS).sort());
+});
+
+test("the settings of a brand fit in one line", () => {
+  assert.equal(rulesText(brandRules("Plum")), "Friendly, no limits");
+  assert.equal(rulesText({ tone: "formal", languages: ["en", "hi"], actions: ["address"] }), "Formal, only in English, Hindi, a person handles online payment, returns");
 });

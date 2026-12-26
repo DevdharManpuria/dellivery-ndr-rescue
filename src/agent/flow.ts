@@ -1,14 +1,16 @@
+import type { Action, BrandRules } from "../brands.ts";
 import type { Slot, Write, WriteResult } from "../tms/write-back.ts";
 import type { AddressParts } from "./address.ts";
 import { checkDay, openDays, openSlots } from "./delivery.ts";
 import type { Language } from "./language.ts";
-import { choices, dayName, type Replies, replies, rupees } from "./replies/index.ts";
+import { choices, dayName, type Replies, replies, rupees, wordsFor } from "./replies/index.ts";
 import type { Signal, Understanding } from "./rules.ts";
 
 export interface Order {
   reason: string;
   name: string;
   brand: string;
+  rules: BrandRules;
   items: string;
   amount: number;
   isCod: boolean;
@@ -44,7 +46,7 @@ export interface Tools {
 export interface Turn {
   memory: Memory;
   reply?: string;
-  reason?: "asked_for_a_person" | "not_understood" | "tms_problem"; // why it went to the ops desk
+  reason?: "asked_for_a_person" | "not_understood" | "tms_problem" | "brand_rule"; // why it went to the ops desk
 }
 
 interface Chat {
@@ -58,12 +60,13 @@ interface Chat {
 const MAX_STUCK = 3;
 const REQUESTS: Signal[] = ["yes", "no", "wants_order", "refuses_order", "wrong_address", "address_is_right", "wants_prepaid"];
 
-export function openConversation(order: Order, language: Language, now: Date): Turn {
-  const say = replies[language];
+export function openConversation(order: Order, profileLanguage: Language, now: Date): Turn {
+  const language = allowedLanguage(order, profileLanguage);
+  const say = wordsFor(language, order.rules);
   const reason = (order.reason in say.why ? order.reason : "OTHER") as keyof Replies["why"];
   const memory: Memory = { language, heardLanguage: false, asked: "when", form: {}, saved: {}, stuck: 0 };
   if (reason === "ADDRESS_ISSUE") memory.form.address = {};
-  if (reason === "COD_NOT_READY" && order.isCod) memory.asked = "pay_online";
+  if (reason === "COD_NOT_READY" && order.isCod && order.rules.actions.includes("pay_online")) memory.asked = "pay_online";
   if (reason === "CUSTOMER_REFUSED") memory.asked = "want";
 
   const chat: Chat = { order, memory, say, notes: [], now };
@@ -74,7 +77,7 @@ export function openConversation(order: Order, language: Language, now: Date): T
 // The customer went silent, so we repeat our last question once.
 export function remind(order: Order, before: Memory, now: Date): Turn {
   const memory = structuredClone(before);
-  const say = replies[memory.language];
+  const say = wordsFor(memory.language, order.rules);
   const chat: Chat = { order, memory, say, notes: [say.reminder(order.brand)], now };
   checkTime(chat, undefined); // the slot we asked about may be over by now
   const question = sameQuestion(chat);
@@ -111,8 +114,8 @@ export async function takeTurn(
 ): Promise<Turn> {
   const memory = structuredClone(before);
   const language = chooseLanguage(memory, reading);
-  if (language) Object.assign(memory, { language, heardLanguage: true });
-  const chat: Chat = { order, memory, say: replies[memory.language], notes: [], now };
+  if (language) Object.assign(memory, { language: allowedLanguage(order, language), heardLanguage: true });
+  const chat: Chat = { order, memory, say: wordsFor(memory.language, order.rules), notes: [], now };
   const said = (...signals: Signal[]) => signals.some((signal) => reading.signals.includes(signal));
 
   if (memory.outcome === "opted_out") return { memory }; // never message them again, whatever they write
@@ -133,8 +136,13 @@ export async function takeTurn(
   const problem = await fillForm(chat, message, reading, tools);
   const isSame = () => JSON.stringify(memory.form) === formBefore;
 
-  if (isSame() && !problem && confirms(memory, message, reading)) return carryOut(chat, tools);
   if (isSame() && said("no")) turnDown(chat);
+  if (wantsForbidden(order, memory.form)) {
+    // Forget the wish, so that a later "yes" can never carry it out after all. The desk reads it in the chat.
+    Object.assign(memory, { form: {}, asked: memory.saved.time || memory.saved.sentBack ? "nothing" : "when" });
+    return handOver(chat, "brand_rule");
+  }
+  if (isSame() && !problem && confirms(memory, message, reading)) return carryOut(chat, tools);
   if (said("asks_discount")) {
     chat.notes.push(chat.say.noDiscount);
     if (isSame() && ["when", "pay_online"].includes(memory.asked)) memory.asked = "want"; // bring it, or send it back?
@@ -151,6 +159,17 @@ export async function takeTurn(
   if (isStuck && memory.outcome === "handed_over") return { memory }; // our team already has it
   if (memory.stuck >= MAX_STUCK) return handOver(chat, "not_understood");
   return { memory, reply: [...chat.notes, question.text].join(" ") };
+}
+
+const allowedLanguage = ({ rules }: Order, language: Language): Language => (rules.languages.includes(language) ? language : rules.languages[0]!);
+
+// Something that the brand wants a person to handle.
+function wantsForbidden({ rules }: Order, { address, payOnline, sendBack }: Form): boolean {
+  const wishes: Action[] = [];
+  if (address && Object.keys(address).length > 0) wishes.push("address"); // empty: we only asked for it
+  if (payOnline) wishes.push("pay_online");
+  if (sendBack) wishes.push("send_back");
+  return wishes.some((wish) => !rules.actions.includes(wish));
 }
 
 // The customer's own words decide the language. An English "yes" or address proves little, because
@@ -365,7 +384,7 @@ async function carryOut(chat: Chat, tools: Tools): Promise<Turn> {
 // A person at the desk agreed on something with the customer. Same writes and same sentences as the agent.
 export function saveForDesk(order: Order, before: Memory, form: Form, tools: Tools, now: Date): Promise<Turn> {
   const memory = { ...structuredClone(before), form };
-  return carryOut({ order, memory, say: replies[memory.language], notes: [], now }, tools);
+  return carryOut({ order, memory, say: wordsFor(memory.language, order.rules), notes: [], now }, tools);
 }
 
 // No arguing and nothing written to the TMS. If they are still angry after this, we stay silent.

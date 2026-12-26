@@ -1,3 +1,4 @@
+import { brandRules } from "../brands.ts";
 import type { Db } from "../db.ts";
 import { withLock } from "../lock.ts";
 import { logError } from "../pii.ts";
@@ -210,6 +211,7 @@ export function toOrder(ndr: NdrRow): Order {
     reason: ndr.reason_code,
     name: ndr.customer_name.split(" ")[0] ?? "",
     brand: ndr.brand,
+    rules: brandRules(ndr.brand),
     items: ndr.items.map(({ name, qty }) => (qty > 1 ? `${name} x ${qty}` : name)).join(", "),
     amount: ndr.cod_amount,
     isCod: ndr.payment_mode === "COD",

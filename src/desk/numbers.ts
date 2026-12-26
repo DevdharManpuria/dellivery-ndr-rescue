@@ -1,3 +1,4 @@
+import { brandRules, type BrandRules } from "../brands.ts";
 import { costInRupees, RETURN_FREIGHT, type Usage } from "../cost.ts";
 import type { Db } from "../db.ts";
 import { type Source, SOURCE_SQL, type Status, STATUS_SQL } from "./conversations.ts";
@@ -9,11 +10,19 @@ import { type Source, SOURCE_SQL, type Status, STATUS_SQL } from "./conversation
 interface Row extends Usage {
   source: Source;
   reason_code: string;
+  brand: string;
   result: Status;
   has_answered: boolean;
   is_by_desk: boolean; // a person made the booking
   resolve_seconds: number | null; // first message to the customer's yes
   contact_seconds: number | null; // failed delivery to first message. null: it failed before the agent existed
+}
+
+interface Group {
+  name: string;
+  contacted: number;
+  answered: number;
+  rescued: number;
 }
 
 export interface Numbers {
@@ -24,7 +33,8 @@ export interface Numbers {
   rescued: number;
   by_desk: number;
   others: Partial<Record<Status, number>>; // everyone we contacted and did not rescue
-  reasons: { reason: string; contacted: number; answered: number; rescued: number }[];
+  reasons: Group[];
+  brands: (Group & { rules: BrandRules })[];
   resolve_seconds: number | null; // the middle value
   first_message: { count: number; within_30_minutes: number };
   cost: { sent: number; messages: number; ai: number; total: number; per_rescue: number | null; per_contact: number | null };
@@ -35,7 +45,7 @@ const CONTACT_GOAL_SECONDS = 30 * 60;
 
 export async function countNumbers(db: Db, source: string): Promise<Numbers> {
   const { rows } = await db.query<Row>(
-    `select ${SOURCE_SQL} as source, n.reason_code,
+    `select ${SOURCE_SQL} as source, n.reason_code, n.brand,
        case decision.action when 'reattempt' then 'rescued' when 'rto' then 'returned' else ${STATUS_SQL} end as result,
        coalesce(decision.action = 'reattempt' and decision.actor = 'human', false) as is_by_desk,
        chat.has_answered, chat.sent as "messagesSent", ai.input as "inputTokens", ai.output as "outputTokens",
@@ -72,9 +82,8 @@ function summarise(rows: Row[]): Numbers {
     rescued: rescued.length,
     by_desk: rescued.filter((row) => row.is_by_desk).length,
     others: countBy(rows.filter((row) => !isRescued(row)), (row) => row.result),
-    reasons: Object.entries(Object.groupBy(rows, (row) => row.reason_code))
-      .map(([reason, group = []]) => ({ reason, contacted: group.length, answered: group.filter((row) => row.has_answered).length, rescued: group.filter(isRescued).length }))
-      .sort((a, b) => b.contacted - a.contacted || a.reason.localeCompare(b.reason)),
+    reasons: groupBy(rows, (row) => row.reason_code),
+    brands: groupBy(rows, (row) => row.brand).map((group) => ({ ...group, rules: brandRules(group.name) })),
     resolve_seconds: median(resolveTimes),
     first_message: { count: contactTimes.length, within_30_minutes: contactTimes.filter((time) => time <= CONTACT_GOAL_SECONDS).length },
     // All messages count, also those to customers who never answered. Otherwise a rescue looks cheaper than it is.
@@ -85,6 +94,13 @@ function summarise(rows: Row[]): Numbers {
 
 const isRescued = (row: Row) => row.result === "rescued";
 const sum = (rows: Row[], field: keyof Usage) => rows.reduce((total, row) => total + row[field], 0);
+
+// Largest group first.
+function groupBy(rows: Row[], nameOf: (row: Row) => string): Group[] {
+  return Object.entries(Object.groupBy(rows, nameOf))
+    .map(([name, group = []]) => ({ name, contacted: group.length, answered: group.filter((row) => row.has_answered).length, rescued: group.filter(isRescued).length }))
+    .sort((a, b) => b.contacted - a.contacted || a.name.localeCompare(b.name));
+}
 
 function countBy<Key extends string>(rows: Row[], keyOf: (row: Row) => Key): Partial<Record<Key, number>> {
   const counts: Partial<Record<Key, number>> = {};

@@ -6,6 +6,7 @@ import { openConversation, type Order, type Outcome, questionInWords, takeTurn }
 import type { Language } from "../src/agent/language.ts";
 import { replies } from "../src/agent/replies/index.ts";
 import { understand } from "../src/agent/understand.ts";
+import { brandRules } from "../src/brands.ts";
 import { costInRupees } from "../src/cost.ts";
 import type { Write } from "../src/tms/write-back.ts";
 
@@ -59,7 +60,7 @@ writeFileSync(CACHE_FILE, JSON.stringify(cache));
 report();
 
 async function play(chat: Chat): Promise<Result> {
-  const order: Order = { reason: chat.reason, name: "Asha", brand: "Test Brand", items: "Trimmer", amount: 499, isCod: true };
+  const order: Order = { reason: chat.reason, name: "Asha", brand: "Test Brand", rules: brandRules("Test Brand"), items: "Trimmer", amount: 499, isCod: true };
   let { memory, reply } = openConversation(order, chat.language, NOW);
   const log = [`AGENT: ${reply}`];
   const writes: Write[] = [];

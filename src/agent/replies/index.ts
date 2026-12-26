@@ -1,5 +1,7 @@
 import type { Language } from "../language.ts";
+import type { BrandRules } from "../../brands.ts";
 import { en } from "./en.ts";
+import { formal } from "./formal.ts";
 import { hi } from "./hi.ts";
 import { hinglish } from "./hinglish.ts";
 import { ta } from "./ta.ts";
@@ -9,6 +11,8 @@ import { ta } from "./ta.ts";
 export type Replies = typeof en;
 
 export const replies: Record<Language, Replies> = { en, hinglish, hi, ta };
+
+export const wordsFor = (language: Language, { tone }: BrandRules): Replies => (tone === "formal" ? { ...replies[language], ...formal[language] } : replies[language]);
 
 const LOCALES: Record<Language, string> = { en: "en-IN", hinglish: "en-IN", hi: "hi-IN", ta: "ta-IN" };
 

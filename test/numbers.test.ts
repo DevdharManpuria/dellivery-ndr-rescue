@@ -29,10 +29,11 @@ test("everyone we contacted is either rescued or in exactly one other group", as
   assert.deepEqual([numbers.contacted, numbers.answered, numbers.resolved, numbers.rescued], [5, 4, 3, 2]);
   assert.deepEqual(numbers.others, { returned: 1, opted_out: 1, working: 1 });
   assert.deepEqual(numbers.reasons, [
-    { reason: "CUSTOMER_NOT_REACHABLE", contacted: 4, answered: 3, rescued: 2 },
-    { reason: "CUSTOMER_REFUSED", contacted: 1, answered: 1, rescued: 0 },
+    { name: "CUSTOMER_NOT_REACHABLE", contacted: 4, answered: 3, rescued: 2 },
+    { name: "CUSTOMER_REFUSED", contacted: 1, answered: 1, rescued: 0 },
   ]);
   assert.deepEqual(numbers.freight, { from: 300, to: 400 });
+  assert.deepEqual(numbers.brands.map(({ rules, ...group }) => [group, rules.tone]), [[{ name: "Test Brand", contacted: 5, answered: 4, rescued: 2 }, "friendly"]]);
 });
 
 test("only a booking that is in the TMS counts, and a later return takes it back", async (t) => {
