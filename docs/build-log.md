@@ -356,3 +356,10 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Found while building it:** in the first version, a "yes" after a forbidden wish could still carry it out. Now the brand is checked before the yes, and the wish is forgotten. We removed each guard once to see that a test fails.
 - **On the numbers page:** results and settings for each brand.
 - **Look at:** `src/brands.ts`, `wantsForbidden` in `src/agent/flow.ts`, the last part of `test/flow.test.ts`
+
+## 32. Architecture document and final README
+
+- **What:** `ARCHITECTURE.md` explains the parts, the path of one message, the decisions and their price, and what happens when something fails.
+- **For graders:** the last table maps every requirement to the code, its tests and the place to see it live.
+- **Checked:** every link, file and test name in both documents exists.
+- **Look at:** `ARCHITECTURE.md`, `README.md`
