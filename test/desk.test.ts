@@ -89,7 +89,7 @@ test("a booking the TMS does not have yet is not a rescue", async (t) => {
 test("filters and search work together", async (t) => {
   const { services, db, signIn } = await setup(t);
   await addConversation(services, 1, { brand: "boAt" });
-  await addConversation(services, 2, { reason_code: "ADDRESS_ISSUE", customer: { name: "Kavya Sharma", phone: "9167021521", preferred_language: "hi" } });
+  await addConversation(services, 2, { reason_code: "ADDRESS_ISSUE", customer: { name: "Kavya Sharma", phone: "9000054321", preferred_language: "hi" } });
   await db.query("insert into tms_accounts values ('theirs', 'x')");
   await saveNdrs(db, [makeNdr(3)], "theirs");
   await startConversation(services, "NDR3");
@@ -101,13 +101,13 @@ test("filters and search work together", async (t) => {
   assert.deepEqual(await refs("?reason=ADDRESS_ISSUE&language=en"), []);
   assert.deepEqual(await refs("?search=BOAT"), ["NDR1-1"]);
   assert.deepEqual(await refs("?search=awb2"), ["NDR2-1"]);
-  assert.deepEqual(await refs("?search=91670"), ["NDR2-1"]);
+  assert.deepEqual(await refs("?search=54321"), ["NDR2-1"]);
   assert.deepEqual(await refs("?search=100%25"), []);
   assert.equal((await refs("?limit=2")).length, 2);
   assert.equal((await desk.list("?limit=2&source=test")).counts.all, 1);
 
   const guest = await signIn({ guest: true });
-  assert.equal((await guest.list("?search=91670")).rows.length, 0);
+  assert.equal((await guest.list("?search=54321")).rows.length, 0);
   assert.equal((await guest.list("?search=sharma")).rows.length, 0);
   assert.equal((await guest.list("?search=kavya")).rows.length, 1);
 });
@@ -143,10 +143,10 @@ test("a guest never sees a phone number, an address or a surname, in any languag
     hi: "पता गलत है। मकान 14, गांधी नगर, मंदिर के पास, 411021",
     ta: "முகவரி தவறு. டோர் எண் 12, நேரு நகர், பள்ளி அருகில், 625001",
   };
-  const secrets = /Sharma|9167021521|98765|43210|Civil Lines|Rose Apartments|MG Road|City Mall|गांधी नगर|मंदिर|நேரு நகர்|பள்ளி/;
+  const secrets = /Sharma|9000054321|98765|43210|Civil Lines|Rose Apartments|MG Road|City Mall|गांधी नगर|मंदिर|நேரு நகர்|பள்ளி/;
   for (const [i, [language, text]] of Object.entries(addresses).entries()) {
-    const customer = { name: "Kavya Sharma", phone: "9167021521", preferred_language: language };
-    const { id } = await addConversation(services, i + 1, { reason_code: "ADDRESS_ISSUE", customer, address: { line1: "108, Civil Lines", city: "Mumbai", pincode: "400013" } });
+    const customer = { name: "Kavya Sharma", phone: "9000054321", preferred_language: language };
+    const { id } = await addConversation(services, i + 1, { reason_code: "ADDRESS_ISSUE", customer, address: { line1: "700, Civil Lines", city: "Mumbai", pincode: "400013" } });
     await receiveMessage(services, id, text);
     const [guest, desk] = [await signIn({ guest: true }), await signIn(FATIMA)];
     const confirming = JSON.stringify([await guest.list(), await guest.open(`NDR${i + 1}-1`)]);

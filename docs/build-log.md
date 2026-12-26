@@ -372,3 +372,9 @@ One entry per step: what, why, what can go wrong, where to look.
 - **Does the test notice a double booking?** Yes. With a new key on every try, 26 of the 57 came out wrong.
 - **What it does not prove:** that the real sandbox still behaves as it did before the outage.
 - **Fixed on the way:** `docs/discovery.md` said we read the shipment back after a lost answer. We do not, because the same key is enough.
+
+## 34. Final check before submitting
+
+- **Checked:** every page and sign-in on the live site, a fresh copy from GitHub with all 281 tests, the grader test, the three screen checks, and the whole git history for secrets.
+- **Found:** one test used a customer from the client's sandbox file, with phone number and address. Now it uses an invented one.
+- **Still open:** the sandbox refuses writes, so the grader test ran against our own pretend TMS only.

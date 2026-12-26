@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { type AiReader, type AiReading, parseReading } from "../src/agent/ai.ts";
 import { understand } from "../src/agent/understand.ts";
 
-const context = { customer: { name: "Kavya Sharma", addressLine: "108, Civil Lines" }, question: "a new delivery time", expectsAddress: false };
+const context = { customer: { name: "Kavya Sharma", addressLine: "700, Civil Lines" }, question: "a new delivery time", expectsAddress: false };
 
 function fakeAi(reading?: Partial<AiReading>) {
   const seen: string[] = [];

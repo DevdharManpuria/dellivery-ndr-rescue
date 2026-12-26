@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { maskPii } from "../src/pii.ts";
 import { toAsciiDigits } from "../src/text.ts";
 
-const customer = { name: "Kavya Sharma", addressLine: "108, Civil Lines" };
+const customer = { name: "Kavya Sharma", addressLine: "700, Civil Lines" };
 
 const hidden: [string, string][] = [
   // phone numbers, however they are typed
@@ -21,7 +21,7 @@ const hidden: [string, string][] = [
   ["முகவரி தவறு. Plot 9, Lane 4, Hanuman temple அருகில், பின்கோடு 600020", "முகவரி தவறு. [ADDRESS]"],
   ["Sorry, 411021 hai", "[ADDRESS]"],
   ["pin 411 021", "[ADDRESS]"],
-  ["it is still 108, civil lines", "it is still [ADDRESS]"],
+  ["it is still 700, civil lines", "it is still [ADDRESS]"],
   // when in doubt, hide it: our own rules still read the original message
   ["Nobody was in the house, come tomorrow after 5", "[ADDRESS]"],
   // an address spread over several sentences
